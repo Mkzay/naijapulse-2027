@@ -1,0 +1,83 @@
+export const PVC_STATUS_LIST = ['yes', 'no', 'dont_care'] as const;
+
+export type PvcStatus = (typeof PVC_STATUS_LIST)[number];
+
+export interface VoteRequest {
+  pvcStatus: PvcStatus;
+  candidateId: string;
+  stateCode?: string | null;
+}
+
+export interface CandidateInfo {
+  id: string;
+  partyAcronym: string;
+  partyName: string;
+  name: string;
+  runningMate: string;
+  badgeColor: string;
+  isUndecided?: boolean;
+}
+
+export interface CandidateMetric {
+  id: string;
+  partyAcronym: string;
+  partyName: string;
+  name: string;
+  runningMate: string;
+  badgeColor: string;
+  isUndecided?: boolean;
+  total: number;
+  pvcYes: number;
+  pvcNo: number;
+  pvcDontCare: number;
+}
+
+export interface StateMetric {
+  code: string;
+  name: string;
+  total: number;
+  pvcYes: number;
+  pvcNo: number;
+  pvcDontCare: number;
+}
+
+export interface LiveMetricsResponse {
+  totalVotes: number;
+  pvc: {
+    yes: number;
+    no: number;
+    dontCare: number;
+  };
+  candidates: CandidateMetric[];
+  states: StateMetric[];
+  updatedAt: string;
+}
+
+export interface VoteResponse {
+  ok: true;
+  metrics: LiveMetricsResponse;
+  recorded: {
+    pvcStatus: PvcStatus;
+    candidateId: string;
+    stateCode: string | null;
+  };
+}
+
+export type ErrorCode =
+  | 'INVALID_INPUT'
+  | 'ALREADY_VOTED'
+  | 'RATE_LIMITED'
+  | 'INTERNAL_ERROR';
+
+export interface ErrorResponse {
+  ok: false;
+  code: ErrorCode;
+  message: string;
+}
+
+export function isValidPvcStatus(value: unknown): value is PvcStatus {
+  return (
+    typeof value === 'string' &&
+    (PVC_STATUS_LIST as readonly string[]).includes(value)
+  );
+}

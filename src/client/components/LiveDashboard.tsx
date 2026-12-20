@@ -12,6 +12,7 @@ import type { CandidateMetric, LiveMetricsResponse } from '../../shared/types';
 import type { LocalVoteRecord } from '../hooks/useVoterState';
 import { AnimatedNumber } from './AnimatedNumber';
 import { CandidateAvatar, PartyLogoBadge } from './CandidateIdentity';
+import { PvcArcSummary } from './PvcArcSummary';
 import { ShareBadgeCard } from './ShareBadgeCard';
 
 type FilterMode = 'all' | 'pvc_yes' | 'non_pvc';
@@ -157,164 +158,19 @@ export function LiveDashboard({
           Desktop Row 1: Total Voters (7 cols) + Share Badge Card (5 cols) — balanced side-by-side!
           Desktop Row 2: Presidential Pulse Board (8 cols) + State Leaderboard (4 cols) — zero empty void! */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* DOM 1: Total Voters & Inline PVC Strip */}
-        <div
-          className={`card-surface flex flex-col justify-between rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5 lg:col-start-1 lg:row-start-1 ${
-            voteRecord ? 'lg:col-span-7' : 'lg:col-span-12'
-          }`}
-        >
-          <div>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <div className="flex items-baseline gap-2.5">
-                <span className="font-display text-3xl font-extrabold text-[#0C3324] sm:text-4xl lg:text-5xl">
-                  {loading ? (
-                    <span className="inline-block h-10 w-24 animate-pulse rounded-lg bg-[#ECFDF3]" />
-                  ) : (
-                    <AnimatedNumber value={totalVotes} />
-                  )}
-                </span>
-                <span className="text-xs font-bold tracking-wide text-[#426355] uppercase sm:text-sm">
-                  Total People Who Voted
-                </span>
-              </div>
-
-              <span className="rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
-                {totalVotes > 0 ? `${pct(pvcYes, totalVotes)}%` : '0%'} have PVC
-              </span>
-            </div>
-
-            {/* Plain-English breakdown summary */}
-            <p className="mt-3 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-3.5 py-2.5 text-xs leading-relaxed text-[#0C3324] sm:text-sm">
-              {loading ? (
-                <span className="inline-block h-4 w-full max-w-lg animate-pulse rounded bg-[#ECFDF3]" />
-              ) : totalVotes > 0 ? (
-                <>
-                  Out of{' '}
-                  <strong className="font-extrabold">
-                    <AnimatedNumber value={totalVotes} />
-                  </strong>{' '}
-                  {totalVotes === 1 ? 'person who voted' : 'people who voted'}:{' '}
-                  <span className="inline-flex items-center gap-1 font-extrabold">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#008751]" />
-                    <AnimatedNumber value={pvcYes} />
-                  </span>{' '}
-                  have PVC ({pct(pvcYes, totalVotes)}%),{' '}
-                  <span className="inline-flex items-center gap-1 font-extrabold">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
-                    <AnimatedNumber value={pvcNo} />
-                  </span>{' '}
-                  don&apos;t have PVC ({pct(pvcNo, totalVotes)}%), and{' '}
-                  <span className="inline-flex items-center gap-1 font-extrabold">
-                    <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9]" />
-                    <AnimatedNumber value={pvcDontCare} />
-                  </span>{' '}
-                  don&apos;t care ({pct(pvcDontCare, totalVotes)}%).
-                </>
-              ) : (
-                <>
-                  <strong>0 people</strong> have voted so far — be the first to
-                  share your PVC status and pick!
-                </>
-              )}
-            </p>
-          </div>
-
-          <div className="mt-4">
-            {/* 3-segment proportional bar */}
-            <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
-              {totalVotes > 0 ? (
-                <>
-                  <div
-                    className="h-full bg-[#008751] transition-all duration-500"
-                    style={{ width: `${(pvcYes / totalVotes) * 100}%` }}
-                  />
-                  <div
-                    className="h-full bg-[#F59E0B] transition-all duration-500"
-                    style={{ width: `${(pvcNo / totalVotes) * 100}%` }}
-                  />
-                  <div
-                    className="h-full bg-[#0EA5E9] transition-all duration-500"
-                    style={{ width: `${(pvcDontCare / totalVotes) * 100}%` }}
-                  />
-                </>
-              ) : (
-                <div className="h-full w-full bg-[#ECFDF3]" />
-              )}
-            </div>
-
-            {/* Always 3 columns even on phone so Presidential Pulse Board stays high above the fold */}
-            <div className="mt-3.5 grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FAFDFB]">
-                <div className="h-1 w-full bg-[#008751]" aria-hidden="true" />
-                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
-                  <p className="truncate text-[11px] font-bold text-[#005A35]">Have PVC</p>
-                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                    <AnimatedNumber
-                      value={pvcYes}
-                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
-                    />
-                    <span className="text-[11px] font-bold text-[#008751]">
-                      {pct(pvcYes, totalVotes)}%
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
-                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
-                    <span className="hidden sm:inline">
-                      out of {totalVotes.toLocaleString('en-NG')}{' '}
-                      {totalVotes === 1 ? 'voter' : 'voters'}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FFFDF7]">
-                <div className="h-1 w-full bg-[#F59E0B]" aria-hidden="true" />
-                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
-                  <p className="truncate text-[11px] font-bold text-[#92400E]">No PVC</p>
-                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                    <AnimatedNumber
-                      value={pvcNo}
-                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
-                    />
-                    <span className="text-[11px] font-bold text-[#D97706]">
-                      {pct(pvcNo, totalVotes)}%
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
-                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
-                    <span className="hidden sm:inline">
-                      out of {totalVotes.toLocaleString('en-NG')}{' '}
-                      {totalVotes === 1 ? 'voter' : 'voters'}
-                    </span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#F7FCFF]">
-                <div className="h-1 w-full bg-[#0EA5E9]" aria-hidden="true" />
-                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
-                  <p className="truncate text-[11px] font-bold text-[#0369A1]">Don&apos;t Care</p>
-                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                    <AnimatedNumber
-                      value={pvcDontCare}
-                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
-                    />
-                    <span className="text-[11px] font-bold text-[#0284C7]">
-                      {pct(pvcDontCare, totalVotes)}%
-                    </span>
-                  </div>
-                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
-                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
-                    <span className="hidden sm:inline">
-                      out of {totalVotes.toLocaleString('en-NG')}{' '}
-                      {totalVotes === 1 ? 'voter' : 'voters'}
-                    </span>
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* DOM 1: Hybrid Semi-Circle PVC Arc Gauge + Borderless Hairline Ledger */}
+        <PvcArcSummary
+          totalVotes={totalVotes}
+          pvcYes={pvcYes}
+          pvcNo={pvcNo}
+          pvcDontCare={pvcDontCare}
+          loading={loading}
+          className={
+            voteRecord
+              ? 'lg:col-span-7 lg:col-start-1 lg:row-start-1'
+              : 'lg:col-span-12 lg:col-start-1 lg:row-start-1'
+          }
+        />
 
         {/* DOM 2: Presidential Pulse Board — right after Total Voters on mobile, Row 2 left on desktop */}
         <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-6 lg:col-span-8 lg:col-start-1 lg:row-start-2">

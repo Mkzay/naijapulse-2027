@@ -14,6 +14,7 @@ import {
   STATE_MAP,
 } from '../../shared/states';
 import type { PvcStatus } from '../../shared/types';
+import { CandidateAvatar, PartyLogoBadge } from './CandidateIdentity';
 
 interface BallotStepProps {
   pvcStatus: PvcStatus;
@@ -186,12 +187,22 @@ export function BallotStep({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2.5">
-                  <span
-                    className="inline-flex h-9 min-w-[54px] shrink-0 items-center justify-center rounded-xl px-2.5 text-xs font-extrabold tracking-wide text-white shadow-sm"
-                    style={{ backgroundColor: candidate.badgeColor }}
-                  >
-                    {candidate.partyAcronym}
-                  </span>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <CandidateAvatar
+                      name={candidate.name}
+                      photoUrl={candidate.photoUrl}
+                      badgeColor={candidate.badgeColor}
+                      isUndecided={candidate.isUndecided}
+                      size="md"
+                    />
+                    <PartyLogoBadge
+                      partyAcronym={candidate.partyAcronym}
+                      partyName={candidate.partyName}
+                      partyLogoUrl={candidate.partyLogoUrl}
+                      badgeColor={candidate.badgeColor}
+                      size="md"
+                    />
+                  </div>
 
                   <span
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
@@ -294,12 +305,21 @@ export function BallotStep({
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="min-w-0">
             {selectedCandidate ? (
-              <p className="truncate text-sm font-bold text-[#0C3324]">
-                Ready:{' '}
-                <span className="text-[#008751]">
-                  {selectedCandidate.name} ({selectedCandidate.partyAcronym})
-                </span>
-              </p>
+              <div className="flex min-w-0 items-center gap-2.5">
+                <PartyLogoBadge
+                  partyAcronym={selectedCandidate.partyAcronym}
+                  partyName={selectedCandidate.partyName}
+                  partyLogoUrl={selectedCandidate.partyLogoUrl}
+                  badgeColor={selectedCandidate.badgeColor}
+                  size="sm"
+                />
+                <p className="truncate text-sm font-bold text-[#0C3324]">
+                  Ready:{' '}
+                  <span className="text-[#008751]">
+                    {selectedCandidate.name}
+                  </span>
+                </p>
+              </div>
             ) : (
               <p className="text-sm font-semibold text-[#3B5C4E]">
                 Tap a candidate card above to stamp your vote

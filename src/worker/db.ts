@@ -102,6 +102,8 @@ export async function readLiveMetrics(
         runningMate: candidate.runningMate,
         badgeColor: candidate.badgeColor,
         isUndecided: candidate.isUndecided,
+        photoUrl: candidate.photoUrl,
+        partyLogoUrl: candidate.partyLogoUrl,
         total: 0,
         pvcYes: 0,
         pvcNo: 0,

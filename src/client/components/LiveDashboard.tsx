@@ -9,6 +9,7 @@ import {
 import type { CandidateMetric, LiveMetricsResponse } from '../../shared/types';
 import type { LocalVoteRecord } from '../hooks/useVoterState';
 import { AnimatedNumber } from './AnimatedNumber';
+import { CandidateAvatar, PartyLogoBadge } from './CandidateIdentity';
 import { ShareBadgeCard } from './ShareBadgeCard';
 
 type FilterMode = 'all' | 'pvc_yes' | 'non_pvc';
@@ -154,7 +155,7 @@ export function LiveDashboard({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="text-xs font-bold tracking-wide text-[#3B5C4E] uppercase">
-              Total Check-Ins
+              Total People Who Voted
             </p>
             <div className="font-display mt-1 text-4xl font-extrabold text-[#0C3324] sm:text-5xl">
               {loading ? (
@@ -169,6 +170,38 @@ export function LiveDashboard({
             {totalVotes > 0 ? `${pct(pvcYes, totalVotes)}%` : '0%'} say they have
             their PVC
           </p>
+        </div>
+
+        {/* Plain-English breakdown summary */}
+        <div className="mt-4 rounded-xl border border-[#008751]/20 bg-[#FCFAF4] px-4 py-3 text-sm leading-relaxed text-[#0C3324]">
+          {loading ? (
+            <span className="inline-block h-5 w-full max-w-xl animate-pulse rounded bg-[#E8F8F0]" />
+          ) : totalVotes > 0 ? (
+            <p>
+              Out of{' '}
+              <strong className="font-extrabold text-[#008751]">
+                <AnimatedNumber value={totalVotes} />
+              </strong>{' '}
+              {totalVotes === 1 ? 'person who voted' : 'people who voted'}:{' '}
+              <strong className="font-extrabold text-[#005A35]">
+                <AnimatedNumber value={pvcYes} />
+              </strong>{' '}
+              said they have their PVC ({pct(pvcYes, totalVotes)}%),{' '}
+              <strong className="font-extrabold text-[#805B00]">
+                <AnimatedNumber value={pvcNo} />
+              </strong>{' '}
+              said they don&apos;t have their PVC ({pct(pvcNo, totalVotes)}%), and{' '}
+              <strong className="font-extrabold text-[#A32C14]">
+                <AnimatedNumber value={pvcDontCare} />
+              </strong>{' '}
+              said they don&apos;t care ({pct(pvcDontCare, totalVotes)}%).
+            </p>
+          ) : (
+            <p>
+              <strong>0 people</strong> have voted so far — be the first to
+              share your PVC status and pick!
+            </p>
+          )}
         </div>
 
         {/* 3-segment proportional bar */}
@@ -206,6 +239,10 @@ export function LiveDashboard({
                 {pct(pvcYes, totalVotes)}%
               </span>
             </div>
+            <p className="mt-1 text-xs font-semibold text-[#005A35]/85">
+              out of {totalVotes.toLocaleString('en-NG')} total{' '}
+              {totalVotes === 1 ? 'voter' : 'voters'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-[#D99B00]/40 bg-[#FFF7D6] p-4">
@@ -219,6 +256,10 @@ export function LiveDashboard({
                 {pct(pvcNo, totalVotes)}%
               </span>
             </div>
+            <p className="mt-1 text-xs font-semibold text-[#664700]/85">
+              out of {totalVotes.toLocaleString('en-NG')} total{' '}
+              {totalVotes === 1 ? 'voter' : 'voters'}
+            </p>
           </div>
 
           <div className="rounded-xl border border-[#F25C3B]/40 bg-[#FFEDE8] p-4">
@@ -234,6 +275,10 @@ export function LiveDashboard({
                 {pct(pvcDontCare, totalVotes)}%
               </span>
             </div>
+            <p className="mt-1 text-xs font-semibold text-[#8C2410]/85">
+              out of {totalVotes.toLocaleString('en-NG')} total{' '}
+              {totalVotes === 1 ? 'voter' : 'voters'}
+            </p>
           </div>
         </div>
       </div>
@@ -334,21 +379,31 @@ export function LiveDashboard({
                         >
                           {idx + 1}
                         </span>
-                        <span
-                          className="inline-flex h-6 shrink-0 items-center rounded-md px-2 text-[11px] font-extrabold text-white"
-                          style={{ backgroundColor: candidate.badgeColor }}
-                        >
-                          {candidate.partyAcronym}
-                        </span>
+                        <CandidateAvatar
+                          name={candidate.name}
+                          photoUrl={candidate.photoUrl}
+                          badgeColor={candidate.badgeColor}
+                          isUndecided={candidate.isUndecided}
+                          size="sm"
+                        />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-extrabold text-[#0C3324]">
-                            {candidate.name}
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-extrabold text-[#0C3324]">
+                              {candidate.name}
+                            </p>
+                            <PartyLogoBadge
+                              partyAcronym={candidate.partyAcronym}
+                              partyName={candidate.partyName}
+                              partyLogoUrl={candidate.partyLogoUrl}
+                              badgeColor={candidate.badgeColor}
+                              size="sm"
+                            />
                             {isMine && (
-                              <span className="ml-1.5 rounded-full bg-[#008751] px-2 py-0.5 text-[10px] font-bold text-white">
+                              <span className="rounded-full bg-[#008751] px-2 py-0.5 text-[10px] font-bold text-white">
                                 You
                               </span>
                             )}
-                          </p>
+                          </div>
                           <p className="truncate text-[11px] font-medium text-[#3B5C4E]">
                             {candidate.isUndecided
                               ? candidate.partyName

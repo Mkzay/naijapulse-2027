@@ -16,6 +16,8 @@ export interface CandidateInfo {
   runningMate: string;
   badgeColor: string;
   isUndecided?: boolean;
+  photoUrl?: string;
+  partyLogoUrl?: string;
 }
 
 export interface CandidateMetric {
@@ -26,6 +28,8 @@ export interface CandidateMetric {
   runningMate: string;
   badgeColor: string;
   isUndecided?: boolean;
+  photoUrl?: string;
+  partyLogoUrl?: string;
   total: number;
   pvcYes: number;
   pvcNo: number;

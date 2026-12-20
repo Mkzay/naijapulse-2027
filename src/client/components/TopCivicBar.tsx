@@ -72,7 +72,7 @@ export function TopCivicBar({
             ) : (
               <>
                 <AnimatedNumber value={totalVotes} />
-                <span>check-ins</span>
+                <span>voted</span>
               </>
             )}
           </div>

@@ -14,6 +14,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Rufai Adekunle Omo-Aje',
     runningMate: 'Shehu Hussaini',
     badgeColor: '#0E7490',
+    partyLogoUrl: '/images/parties/aa.jpg',
   },
   {
     id: 'aac',
@@ -22,6 +23,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Omoyele Sowore',
     runningMate: 'Haruna Garba Magashi',
     badgeColor: '#EA580C',
+    photoUrl: '/images/candidates/aac.jpg',
+    partyLogoUrl: '/images/parties/aac.jpg',
   },
   {
     id: 'adc',
@@ -30,6 +33,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Atiku Abubakar',
     runningMate: 'Chibuike Rotimi Amaechi',
     badgeColor: '#047857',
+    photoUrl: '/images/candidates/adc.jpg',
+    partyLogoUrl: '/images/parties/adc.jpg',
   },
   {
     id: 'adp',
@@ -38,6 +43,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Aliyu Abbas-Bin',
     runningMate: 'Chinazam Ike',
     badgeColor: '#1D4ED8',
+    partyLogoUrl: '/images/parties/adp.png',
   },
   {
     id: 'apc',
@@ -46,6 +52,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Bola Ahmed Tinubu',
     runningMate: 'Kashim Shettima',
     badgeColor: '#0284C7',
+    photoUrl: '/images/candidates/apc.jpg',
+    partyLogoUrl: '/images/parties/apc.jpg',
   },
   {
     id: 'apm',
@@ -54,6 +62,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Oluseyi Abiodun Makinde',
     runningMate: 'Musa Lawal Daura',
     badgeColor: '#15803D',
+    photoUrl: '/images/candidates/apm.png',
+    partyLogoUrl: '/images/parties/apm.jpg',
   },
   {
     id: 'app',
@@ -62,6 +72,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Kabiru Yusuf',
     runningMate: 'Peace Egobia Ofordile',
     badgeColor: '#B45309',
+    partyLogoUrl: '/images/parties/app.png',
   },
   {
     id: 'bp',
@@ -70,6 +81,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Sunday Adenuga',
     runningMate: 'Usman Turaki Mustapha',
     badgeColor: '#0F766E',
+    partyLogoUrl: '/images/parties/bp.jpg',
   },
   {
     id: 'dla',
@@ -78,6 +90,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Moses Olusoji Adebisi',
     runningMate: 'Nafisat Usaku Abubakar',
     badgeColor: '#4338CA',
+    partyLogoUrl: '/images/parties/dla.jpg',
   },
   {
     id: 'lp',
@@ -86,6 +99,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Sunday Chibuzo Okereke',
     runningMate: 'Hajja Bintu Konto',
     badgeColor: '#DC2626',
+    partyLogoUrl: '/images/parties/lp.jpg',
   },
   {
     id: 'ndc',
@@ -94,6 +108,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Peter Gregory Obi',
     runningMate: 'Musa Mohammed Rabiu Kwankwaso',
     badgeColor: '#059669',
+    photoUrl: '/images/candidates/ndc.jpg',
+    partyLogoUrl: '/images/parties/ndc.jpeg',
   },
   {
     id: 'ndp',
@@ -102,6 +118,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Ada Elizabeth Fredrick Okwori',
     runningMate: 'Uchenna Anthony Chukwuemeka',
     badgeColor: '#0D9488',
+    partyLogoUrl: '/images/parties/ndp.jpg',
   },
   {
     id: 'nrm',
@@ -110,6 +127,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Nkem Esther Okereke',
     runningMate: 'Nasir Muhammed Sulaiman',
     badgeColor: '#D97706',
+    partyLogoUrl: '/images/parties/nrm.png',
   },
   {
     id: 'pdp',
@@ -118,6 +136,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Sandy Ojang Onor',
     runningMate: 'Umaru Babangida',
     badgeColor: '#16A34A',
+    partyLogoUrl: '/images/parties/pdp.png',
   },
   {
     id: 'prp',
@@ -126,6 +145,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Donald Duke',
     runningMate: 'Kabiru Rabiu',
     badgeColor: '#E11D48',
+    partyLogoUrl: '/images/parties/prp.png',
   },
   {
     id: 'sdp',
@@ -134,6 +154,8 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Adewole Ebenezer Adebayo',
     runningMate: 'Usman Muhammed Bugaje',
     badgeColor: '#CA8A04',
+    photoUrl: '/images/candidates/sdp.jpg',
+    partyLogoUrl: '/images/parties/sdp.png',
   },
   {
     id: 'ypp',
@@ -142,6 +164,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Peter Ada Agada',
     runningMate: 'Patience Ndidi Key',
     badgeColor: '#0369A1',
+    partyLogoUrl: '/images/parties/ypp.jpeg',
   },
   {
     id: 'zlp',
@@ -150,6 +173,7 @@ export const CANDIDATES: readonly CandidateInfo[] = [
     name: 'Daniel Daberechukwu Nwanyanwu',
     runningMate: 'Hassan Khalid',
     badgeColor: '#65A30D',
+    partyLogoUrl: '/images/parties/zlp.jpg',
   },
   {
     id: 'undecided',

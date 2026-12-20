@@ -189,13 +189,16 @@ export function PvcStep({
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#008751]" />
             </span>
             <p className="text-sm font-bold text-[#0C3324]">
-              Live PVC Pulse so far:{' '}
               {loading ? (
-                <span className="inline-block h-4 w-16 animate-pulse rounded bg-[#E8F8F0] align-middle" />
+                <span>
+                  Live PVC Pulse:{' '}
+                  <span className="inline-block h-4 w-16 animate-pulse rounded bg-[#E8F8F0] align-middle" />
+                </span>
               ) : (
                 <>
+                  Out of{' '}
                   <AnimatedNumber value={total} className="text-[#008751]" />{' '}
-                  {total === 1 ? 'person has' : 'people have'} checked in
+                  {total === 1 ? 'person who voted' : 'people who voted'} so far:
                 </>
               )}
             </p>
@@ -237,15 +240,30 @@ export function PvcStep({
         <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-[#3B5C4E]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#008751]" />
-            Have PVC
+            <span>
+              Have PVC:{' '}
+              <strong className="text-[#0C3324]">
+                <AnimatedNumber value={metrics?.pvc.yes ?? 0} /> ({pct(metrics?.pvc.yes ?? 0)}%)
+              </strong>
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#F5B700]" />
-            No PVC yet
+            <span>
+              No PVC yet:{' '}
+              <strong className="text-[#0C3324]">
+                <AnimatedNumber value={metrics?.pvc.no ?? 0} /> ({pct(metrics?.pvc.no ?? 0)}%)
+              </strong>
+            </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#F25C3B]" />
-            Don&apos;t care
+            <span>
+              Don&apos;t care:{' '}
+              <strong className="text-[#0C3324]">
+                <AnimatedNumber value={metrics?.pvc.dontCare ?? 0} /> ({pct(metrics?.pvc.dontCare ?? 0)}%)
+              </strong>
+            </span>
           </span>
           <span className="ml-auto text-[11px] text-[#3B5C4E]">
             Unofficial fun community poll · Not affiliated with INEC

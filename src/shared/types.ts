@@ -1,4 +1,9 @@
-export const PVC_STATUS_LIST = ['yes', 'no', 'dont_care'] as const;
+export const PVC_STATUS_LIST = [
+  'yes',
+  'no',
+  'not_registered',
+  'dont_care',
+] as const;
 
 export type PvcStatus = (typeof PVC_STATUS_LIST)[number];
 
@@ -33,6 +38,7 @@ export interface CandidateMetric {
   total: number;
   pvcYes: number;
   pvcNo: number;
+  pvcNotRegistered: number;
   pvcDontCare: number;
 }
 
@@ -42,6 +48,7 @@ export interface StateMetric {
   total: number;
   pvcYes: number;
   pvcNo: number;
+  pvcNotRegistered: number;
   pvcDontCare: number;
 }
 
@@ -50,6 +57,7 @@ export interface LiveMetricsResponse {
   pvc: {
     yes: number;
     no: number;
+    notRegistered: number;
     dontCare: number;
   };
   candidates: CandidateMetric[];

@@ -12,6 +12,7 @@ class FakeD1Database {
   private pvc = new Map<string, number>([
     ['yes', 0],
     ['no', 0],
+    ['not_registered', 0],
     ['dont_care', 0],
   ]);
   private candidates = new Map<string, number>();
@@ -162,7 +163,12 @@ describe('NaijaPulse 2027 Worker API', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as LiveMetricsResponse;
     expect(body.totalVotes).toBe(0);
-    expect(body.pvc).toEqual({ yes: 0, no: 0, dontCare: 0 });
+    expect(body.pvc).toEqual({
+      yes: 0,
+      no: 0,
+      notRegistered: 0,
+      dontCare: 0,
+    });
     expect(body.candidates).toHaveLength(CANDIDATES.length);
     expect(body.candidates).toHaveLength(19);
     expect(body.states).toEqual([]);
@@ -195,12 +201,18 @@ describe('NaijaPulse 2027 Worker API', () => {
     const body = (await res.json()) as VoteResponse;
     expect(body.ok).toBe(true);
     expect(body.metrics.totalVotes).toBe(1);
-    expect(body.metrics.pvc).toEqual({ yes: 1, no: 0, dontCare: 0 });
+    expect(body.metrics.pvc).toEqual({
+      yes: 1,
+      no: 0,
+      notRegistered: 0,
+      dontCare: 0,
+    });
 
     const ndc = body.metrics.candidates.find((c) => c.id === 'ndc');
     expect(ndc?.total).toBe(1);
     expect(ndc?.pvcYes).toBe(1);
     expect(ndc?.pvcNo).toBe(0);
+    expect(ndc?.pvcNotRegistered).toBe(0);
     expect(ndc?.pvcDontCare).toBe(0);
 
     expect(body.metrics.states).toHaveLength(1);
@@ -210,6 +222,7 @@ describe('NaijaPulse 2027 Worker API', () => {
       total: 1,
       pvcYes: 1,
       pvcNo: 0,
+      pvcNotRegistered: 0,
       pvcDontCare: 0,
     });
   });
@@ -258,6 +271,23 @@ describe('NaijaPulse 2027 Worker API', () => {
           'CF-Connecting-IP': '102.89.2.3',
         },
         body: JSON.stringify({
+          pvcStatus: 'not_registered',
+          candidateId: 'apc',
+          stateCode: 'FCT',
+        }),
+      },
+      env,
+    );
+
+    await app.request(
+      '/api/vote',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '102.89.2.4',
+        },
+        body: JSON.stringify({
           pvcStatus: 'dont_care',
           candidateId: 'undecided',
         }),
@@ -268,13 +298,19 @@ describe('NaijaPulse 2027 Worker API', () => {
     const res = await app.request('/api/metrics?fresh=1', {}, env);
     const body = (await res.json()) as LiveMetricsResponse;
 
-    expect(body.totalVotes).toBe(3);
-    expect(body.pvc).toEqual({ yes: 1, no: 1, dontCare: 1 });
+    expect(body.totalVotes).toBe(4);
+    expect(body.pvc).toEqual({
+      yes: 1,
+      no: 1,
+      notRegistered: 1,
+      dontCare: 1,
+    });
 
     const apcRow = body.candidates.find((c) => c.id === 'apc');
-    expect(apcRow?.total).toBe(2);
+    expect(apcRow?.total).toBe(3);
     expect(apcRow?.pvcYes).toBe(1);
     expect(apcRow?.pvcNo).toBe(1);
+    expect(apcRow?.pvcNotRegistered).toBe(1);
 
     const undecidedRow = body.candidates.find((c) => c.id === 'undecided');
     expect(undecidedRow?.total).toBe(1);
@@ -284,9 +320,10 @@ describe('NaijaPulse 2027 Worker API', () => {
       {
         code: 'FCT',
         name: 'FCT (Abuja)',
-        total: 2,
+        total: 3,
         pvcYes: 1,
         pvcNo: 1,
+        pvcNotRegistered: 1,
         pvcDontCare: 0,
       },
     ]);
@@ -446,6 +483,16 @@ describe('NaijaPulse 2027 Worker API', () => {
     const withPickHtml = await withPick.text();
     expect(withPickHtml).toContain('/og/pvc-no.png');
     expect(withPickHtml).toContain('Peter Gregory Obi (NDC)');
+
+    const withNotReg = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=not_registered',
+      {},
+      env,
+    );
+    expect(withNotReg.status).toBe(200);
+    const withNotRegHtml = await withNotReg.text();
+    expect(withNotRegHtml).toContain('/og/pvc-not-registered.png');
+    expect(withNotRegHtml).toContain('Never Did PVC');
 
     const invalid = await app.request(
       'https://naijapulse-2027.mkzay.workers.dev/s?pvc=%3Cscript%3E&state=BAD&pick=BAD',

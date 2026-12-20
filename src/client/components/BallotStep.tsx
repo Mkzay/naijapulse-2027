@@ -45,6 +45,12 @@ const PVC_BADGE_MAP: Record<
     textClass: 'text-[#92400E]',
     borderClass: 'border-[#F59E0B]/35',
   },
+  not_registered: {
+    label: "Didn't Do PVC",
+    bgClass: 'bg-[#EEF2FF]',
+    textClass: 'text-[#3730A3]',
+    borderClass: 'border-[#6366F1]/30',
+  },
   dont_care: {
     label: 'I No Send (Vibes)',
     bgClass: 'bg-[#F0F9FF]',

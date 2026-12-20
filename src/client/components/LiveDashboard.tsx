@@ -30,7 +30,9 @@ function getCandidateCount(
   filter: FilterMode,
 ): number {
   if (filter === 'pvc_yes') return candidate.pvcYes;
-  if (filter === 'non_pvc') return candidate.pvcNo + candidate.pvcDontCare;
+  if (filter === 'non_pvc') {
+    return candidate.pvcNo + candidate.pvcNotRegistered + candidate.pvcDontCare;
+  }
   return candidate.total;
 }
 
@@ -48,6 +50,7 @@ export function LiveDashboard({
   const totalVotes = metrics?.totalVotes ?? 0;
   const pvcYes = metrics?.pvc.yes ?? 0;
   const pvcNo = metrics?.pvc.no ?? 0;
+  const pvcNotRegistered = metrics?.pvc.notRegistered ?? 0;
   const pvcDontCare = metrics?.pvc.dontCare ?? 0;
 
   const pct = (value: number, denom: number) =>
@@ -55,9 +58,9 @@ export function LiveDashboard({
 
   const filteredTotal = useMemo(() => {
     if (filter === 'pvc_yes') return pvcYes;
-    if (filter === 'non_pvc') return pvcNo + pvcDontCare;
+    if (filter === 'non_pvc') return pvcNo + pvcNotRegistered + pvcDontCare;
     return totalVotes;
-  }, [filter, pvcYes, pvcNo, pvcDontCare, totalVotes]);
+  }, [filter, pvcYes, pvcNo, pvcNotRegistered, pvcDontCare, totalVotes]);
 
   const rankedCandidates = useMemo(() => {
     if (!metrics) return [];
@@ -163,6 +166,7 @@ export function LiveDashboard({
           totalVotes={totalVotes}
           pvcYes={pvcYes}
           pvcNo={pvcNo}
+          pvcNotRegistered={pvcNotRegistered}
           pvcDontCare={pvcDontCare}
           loading={loading}
           className={
@@ -194,7 +198,7 @@ export function LiveDashboard({
                 [
                   { id: 'all', label: 'All' },
                   { id: 'pvc_yes', label: 'PVC Holders' },
-                  { id: 'non_pvc', label: 'No PVC / Vibes' },
+                  { id: 'non_pvc', label: 'Without PVC' },
                 ] as const
               ).map((tab) => {
                 const active = filter === tab.id;

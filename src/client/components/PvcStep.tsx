@@ -3,6 +3,7 @@ import {
   CheckCircle,
   ClockCountdown,
   HandWaving,
+  Prohibit,
 } from '@phosphor-icons/react';
 import { motion, useReducedMotion } from 'motion/react';
 import type { LiveMetricsResponse, PvcStatus } from '../../shared/types';
@@ -45,9 +46,9 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
   },
   {
     status: 'no',
-    title: "No, I don't have my PVC",
+    title: "I don't have my PVC yet",
     pidgin: 'No PVC Yet',
-    detail: 'Still having my say in the 2027 community pulse.',
+    detail: 'Registered or planning to collect it before January 16.',
     topBarClass: 'bg-[#F59E0B]',
     hoverBorderClass: 'hover:border-[#F59E0B]/65',
     badgeClass: 'bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]/30',
@@ -57,8 +58,21 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     Icon: ClockCountdown,
   },
   {
+    status: 'not_registered',
+    title: "I didn't do my PVC at all",
+    pidgin: 'Never Did PVC',
+    detail: "Didn't register at all — still having my say here.",
+    topBarClass: 'bg-[#6366F1]',
+    hoverBorderClass: 'hover:border-[#6366F1]/60',
+    badgeClass: 'bg-[#EEF2FF] text-[#3730A3] border-[#6366F1]/25',
+    iconBoxClass: 'bg-[#EEF2FF]',
+    iconColorClass: 'text-[#4F46E5]',
+    ctaLabel: 'Continue',
+    Icon: Prohibit,
+  },
+  {
     status: 'dont_care',
-    title: "I don't care about voting",
+    title: "I don't care about it at all",
     pidgin: 'I No Send',
     detail: 'Not really moved about elections, just here for the vibes.',
     topBarClass: 'bg-[#0EA5E9]',
@@ -79,13 +93,18 @@ export function PvcStep({
 }: PvcStepProps) {
   const prefersReduced = useReducedMotion();
   const total = metrics?.totalVotes ?? 0;
+  const pvcYes = metrics?.pvc.yes ?? 0;
+  const pvcNo = metrics?.pvc.no ?? 0;
+  const pvcNotReg = metrics?.pvc.notRegistered ?? 0;
+  const pvcDc = metrics?.pvc.dontCare ?? 0;
+
   const pct = (value: number) =>
     total > 0 ? Math.round((value / total) * 100) : 0;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:py-14">
-      {/* Mobile reading order: Headline -> 3 Action Cards -> Live Snapshot.
-          Laptop (lg+): Asymmetric 5/7 split with Headline + Snapshot on left, 3 horizontal cards on right. */}
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:py-12">
+      {/* Mobile reading order: Headline -> 4 Action Cards -> Live Snapshot.
+          Laptop (lg+): Asymmetric 5/7 split with Headline + Snapshot on left, 4 horizontal cards on right. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-7">
         {/* Block A: Headline & concise subtitle */}
         <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1">
@@ -98,16 +117,18 @@ export function PvcStep({
           </p>
         </div>
 
-        {/* Block B: 3 tactile horizontal PVC choice cards */}
-        <div className="flex flex-col gap-3.5 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
+        {/* Block B: 4 tactile horizontal PVC choice cards */}
+        <div className="flex flex-col gap-3 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
           {PVC_OPTIONS.map((option, index) => {
             const Icon = option.Icon;
             const liveCount =
               option.status === 'yes'
-                ? metrics?.pvc.yes ?? 0
+                ? pvcYes
                 : option.status === 'no'
-                  ? metrics?.pvc.no ?? 0
-                  : metrics?.pvc.dontCare ?? 0;
+                  ? pvcNo
+                  : option.status === 'not_registered'
+                    ? pvcNotReg
+                    : pvcDc;
 
             return (
               <motion.button
@@ -115,29 +136,29 @@ export function PvcStep({
                 type="button"
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                whileHover={prefersReduced ? undefined : { y: -3 }}
+                whileHover={prefersReduced ? undefined : { y: -2 }}
                 whileTap={prefersReduced ? undefined : { scale: 0.99 }}
                 transition={{
                   duration: 0.28,
-                  delay: index * 0.05,
+                  delay: index * 0.04,
                   ease: [0.22, 1, 0.36, 1],
                 }}
                 onClick={() => onSelect(option.status)}
-                className={`group card-surface card-interactive relative flex min-h-[96px] w-full flex-col overflow-hidden rounded-2xl border border-[#0C3324]/10 bg-white text-left cursor-pointer ${option.hoverBorderClass}`}
+                className={`group card-surface card-interactive relative flex min-h-[82px] w-full flex-col overflow-hidden rounded-2xl border border-[#0C3324]/10 bg-white text-left cursor-pointer ${option.hoverBorderClass}`}
               >
                 <div className={`h-1.5 w-full ${option.topBarClass}`} aria-hidden="true" />
 
-                <div className="flex flex-1 items-center justify-between gap-4 px-4 py-4 sm:px-6 sm:py-5">
-                  <div className="flex min-w-0 items-start gap-3.5 sm:items-center sm:gap-4">
+                <div className="flex flex-1 items-center justify-between gap-4 px-4 py-3.5 sm:px-5 sm:py-4">
+                  <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
                     <div
-                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl sm:h-14 sm:w-14 ${option.iconBoxClass}`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${option.iconBoxClass}`}
                     >
-                      <Icon weight="fill" className={`h-7 w-7 sm:h-8 sm:w-8 ${option.iconColorClass}`} />
+                      <Icon weight="fill" className={`h-6 w-6 sm:h-7 sm:w-7 ${option.iconColorClass}`} />
                     </div>
 
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="font-display text-lg font-extrabold leading-tight text-[#0C3324] sm:text-xl">
+                        <h2 className="font-display text-base font-extrabold leading-tight text-[#0C3324] sm:text-lg">
                           {option.title}
                         </h2>
                         <span
@@ -146,13 +167,13 @@ export function PvcStep({
                           {option.pidgin}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#426355] sm:text-sm">
+                      <p className="mt-0.5 text-xs leading-relaxed text-[#426355] sm:text-sm">
                         {option.detail}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end justify-center gap-1.5 pl-2">
+                  <div className="flex shrink-0 flex-col items-end justify-center gap-1 pl-2">
                     <div className="text-right text-xs font-bold text-[#0C3324]">
                       {loading ? (
                         <span className="inline-block h-4 w-12 animate-pulse rounded bg-[#F1F5F2]" />
@@ -217,15 +238,19 @@ export function PvcStep({
               <>
                 <div
                   className="h-full bg-[#008751] transition-all duration-500"
-                  style={{ width: `${(metrics!.pvc.yes / total) * 100}%` }}
+                  style={{ width: `${(pvcYes / total) * 100}%` }}
                 />
                 <div
                   className="h-full bg-[#F59E0B] transition-all duration-500"
-                  style={{ width: `${(metrics!.pvc.no / total) * 100}%` }}
+                  style={{ width: `${(pvcNo / total) * 100}%` }}
+                />
+                <div
+                  className="h-full bg-[#6366F1] transition-all duration-500"
+                  style={{ width: `${(pvcNotReg / total) * 100}%` }}
                 />
                 <div
                   className="h-full bg-[#0EA5E9] transition-all duration-500"
-                  style={{ width: `${(metrics!.pvc.dontCare / total) * 100}%` }}
+                  style={{ width: `${(pvcDc / total) * 100}%` }}
                 />
               </>
             ) : (
@@ -233,33 +258,34 @@ export function PvcStep({
             )}
           </div>
 
-          <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-[#ECFDF3] px-2 py-2.5">
-              <p className="text-[11px] font-bold text-[#005A35]">Have PVC</p>
-              <p className="font-display mt-0.5 text-lg font-extrabold text-[#0C3324]">
-                <AnimatedNumber value={metrics?.pvc.yes ?? 0} />
-              </p>
-              <p className="text-[11px] font-semibold text-[#005A35]/85">
-                {pct(metrics?.pvc.yes ?? 0)}%
-              </p>
+          <div className="mt-3.5 grid grid-cols-2 gap-2">
+            <div className="flex items-center justify-between rounded-xl bg-[#ECFDF3] px-3 py-2">
+              <span className="text-[11px] font-bold text-[#005A35]">Have PVC</span>
+              <span className="font-display text-sm font-extrabold text-[#0C3324]">
+                <AnimatedNumber value={pvcYes} />{' '}
+                <span className="text-[11px] font-bold text-[#005A35]">({pct(pvcYes)}%)</span>
+              </span>
             </div>
-            <div className="rounded-xl bg-[#FFFBEB] px-2 py-2.5">
-              <p className="text-[11px] font-bold text-[#92400E]">No PVC</p>
-              <p className="font-display mt-0.5 text-lg font-extrabold text-[#0C3324]">
-                <AnimatedNumber value={metrics?.pvc.no ?? 0} />
-              </p>
-              <p className="text-[11px] font-semibold text-[#92400E]/85">
-                {pct(metrics?.pvc.no ?? 0)}%
-              </p>
+            <div className="flex items-center justify-between rounded-xl bg-[#FFFBEB] px-3 py-2">
+              <span className="text-[11px] font-bold text-[#92400E]">No PVC Yet</span>
+              <span className="font-display text-sm font-extrabold text-[#0C3324]">
+                <AnimatedNumber value={pvcNo} />{' '}
+                <span className="text-[11px] font-bold text-[#92400E]">({pct(pvcNo)}%)</span>
+              </span>
             </div>
-            <div className="rounded-xl bg-[#F0F9FF] px-2 py-2.5">
-              <p className="text-[11px] font-bold text-[#0369A1]">Don&apos;t Care</p>
-              <p className="font-display mt-0.5 text-lg font-extrabold text-[#0C3324]">
-                <AnimatedNumber value={metrics?.pvc.dontCare ?? 0} />
-              </p>
-              <p className="text-[11px] font-semibold text-[#0369A1]/85">
-                {pct(metrics?.pvc.dontCare ?? 0)}%
-              </p>
+            <div className="flex items-center justify-between rounded-xl bg-[#EEF2FF] px-3 py-2">
+              <span className="text-[11px] font-bold text-[#3730A3]">Never Did</span>
+              <span className="font-display text-sm font-extrabold text-[#0C3324]">
+                <AnimatedNumber value={pvcNotReg} />{' '}
+                <span className="text-[11px] font-bold text-[#3730A3]">({pct(pvcNotReg)}%)</span>
+              </span>
+            </div>
+            <div className="flex items-center justify-between rounded-xl bg-[#F0F9FF] px-3 py-2">
+              <span className="text-[11px] font-bold text-[#0369A1]">Don&apos;t Care</span>
+              <span className="font-display text-sm font-extrabold text-[#0C3324]">
+                <AnimatedNumber value={pvcDc} />{' '}
+                <span className="text-[11px] font-bold text-[#0369A1]">({pct(pvcDc)}%)</span>
+              </span>
             </div>
           </div>
 

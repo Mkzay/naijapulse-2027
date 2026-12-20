@@ -66,7 +66,7 @@ export async function ensureSchema(db: D1Database): Promise<void> {
       )`,
     ),
     db.prepare(
-      `INSERT OR IGNORE INTO pvc_counts (status, count) VALUES ('yes', 0), ('no', 0), ('dont_care', 0)`,
+      `INSERT OR IGNORE INTO pvc_counts (status, count) VALUES ('yes', 0), ('no', 0), ('not_registered', 0), ('dont_care', 0)`,
     ),
   ]);
   initializedDbs.add(db);
@@ -83,11 +83,12 @@ export async function readLiveMetrics(
     db.prepare('SELECT state_code, pvc_status, count FROM state_counts'),
   ]);
 
-  const pvc = { yes: 0, no: 0, dontCare: 0 };
+  const pvc = { yes: 0, no: 0, notRegistered: 0, dontCare: 0 };
   for (const row of (pvcResult?.results ?? []) as PvcRow[]) {
     const count = Number(row.count) || 0;
     if (row.status === 'yes') pvc.yes = count;
     else if (row.status === 'no') pvc.no = count;
+    else if (row.status === 'not_registered') pvc.notRegistered = count;
     else if (row.status === 'dont_care') pvc.dontCare = count;
   }
 
@@ -107,6 +108,7 @@ export async function readLiveMetrics(
         total: 0,
         pvcYes: 0,
         pvcNo: 0,
+        pvcNotRegistered: 0,
         pvcDontCare: 0,
       },
     ]),
@@ -118,8 +120,10 @@ export async function readLiveMetrics(
     const count = Number(row.count) || 0;
     if (row.pvc_status === 'yes') entry.pvcYes += count;
     else if (row.pvc_status === 'no') entry.pvcNo += count;
+    else if (row.pvc_status === 'not_registered') entry.pvcNotRegistered += count;
     else if (row.pvc_status === 'dont_care') entry.pvcDontCare += count;
-    entry.total = entry.pvcYes + entry.pvcNo + entry.pvcDontCare;
+    entry.total =
+      entry.pvcYes + entry.pvcNo + entry.pvcNotRegistered + entry.pvcDontCare;
   }
 
   const stateTotals = new Map<string, StateMetric>(
@@ -131,6 +135,7 @@ export async function readLiveMetrics(
         total: 0,
         pvcYes: 0,
         pvcNo: 0,
+        pvcNotRegistered: 0,
         pvcDontCare: 0,
       },
     ]),
@@ -142,8 +147,10 @@ export async function readLiveMetrics(
     const count = Number(row.count) || 0;
     if (row.pvc_status === 'yes') entry.pvcYes += count;
     else if (row.pvc_status === 'no') entry.pvcNo += count;
+    else if (row.pvc_status === 'not_registered') entry.pvcNotRegistered += count;
     else if (row.pvc_status === 'dont_care') entry.pvcDontCare += count;
-    entry.total = entry.pvcYes + entry.pvcNo + entry.pvcDontCare;
+    entry.total =
+      entry.pvcYes + entry.pvcNo + entry.pvcNotRegistered + entry.pvcDontCare;
   }
 
   const activeStates = Array.from(stateTotals.values())
@@ -151,7 +158,7 @@ export async function readLiveMetrics(
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
 
   return {
-    totalVotes: pvc.yes + pvc.no + pvc.dontCare,
+    totalVotes: pvc.yes + pvc.no + pvc.notRegistered + pvc.dontCare,
     pvc,
     candidates: Array.from(candidateTotals.values()),
     states: activeStates,

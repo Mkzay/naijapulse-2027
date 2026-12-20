@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { AnimatedNumber } from './AnimatedNumber';
 
-type PvcGroupKey = 'yes' | 'no' | 'dont_care';
+type PvcGroupKey = 'yes' | 'no' | 'not_registered' | 'dont_care';
 
 interface PvcArcSummaryProps {
   totalVotes: number;
   pvcYes: number;
   pvcNo: number;
+  pvcNotRegistered: number;
   pvcDontCare: number;
   loading: boolean;
   className?: string;
@@ -19,6 +20,7 @@ export function PvcArcSummary({
   totalVotes,
   pvcYes,
   pvcNo,
+  pvcNotRegistered,
   pvcDontCare,
   loading,
   className = '',
@@ -27,28 +29,34 @@ export function PvcArcSummary({
 
   const pYes = totalVotes > 0 ? Math.round((pvcYes / totalVotes) * 100) : 0;
   const pNo = totalVotes > 0 ? Math.round((pvcNo / totalVotes) * 100) : 0;
-  const pDc = totalVotes > 0 ? Math.max(0, 100 - pYes - pNo) : 0;
+  const pNotReg =
+    totalVotes > 0 ? Math.round((pvcNotRegistered / totalVotes) * 100) : 0;
+  const pDc =
+    totalVotes > 0 ? Math.max(0, 100 - pYes - pNo - pNotReg) : 0;
 
-  const activeCount = [pvcYes, pvcNo, pvcDontCare].filter((v) => v > 0).length;
+  const activeCount = [pvcYes, pvcNo, pvcNotRegistered, pvcDontCare].filter(
+    (v) => v > 0,
+  ).length;
   const gap = activeCount > 1 ? 4 : 0;
 
-  const lenYes =
-    totalVotes === 0 || pvcYes === 0
+  const segLen = (val: number) =>
+    totalVotes === 0 || val === 0
       ? 0
-      : Math.max(0, (pvcYes / totalVotes) * ARC_LENGTH - gap);
-  const lenNo =
-    totalVotes === 0 || pvcNo === 0
-      ? 0
-      : Math.max(0, (pvcNo / totalVotes) * ARC_LENGTH - gap);
-  const lenDc =
-    totalVotes === 0 || pvcDontCare === 0
-      ? 0
-      : Math.max(0, (pvcDontCare / totalVotes) * ARC_LENGTH - gap);
+      : Math.max(0, (val / totalVotes) * ARC_LENGTH - gap);
+
+  const lenYes = segLen(pvcYes);
+  const lenNo = segLen(pvcNo);
+  const lenNotReg = segLen(pvcNotRegistered);
+  const lenDc = segLen(pvcDontCare);
 
   const offYes = 0;
   const offNo = totalVotes === 0 ? 0 : -((pvcYes / totalVotes) * ARC_LENGTH);
-  const offDc =
+  const offNotReg =
     totalVotes === 0 ? 0 : -(((pvcYes + pvcNo) / totalVotes) * ARC_LENGTH);
+  const offDc =
+    totalVotes === 0
+      ? 0
+      : -(((pvcYes + pvcNo + pvcNotRegistered) / totalVotes) * ARC_LENGTH);
 
   const arcOpacity = (key: PvcGroupKey) =>
     hovered && hovered !== key ? 0.22 : 1;
@@ -77,11 +85,20 @@ export function PvcArcSummary({
     {
       key: 'no',
       label: 'No PVC Yet',
-      mobileLabel: 'No PVC',
+      mobileLabel: 'No PVC Yet',
       count: pvcNo,
       percent: pNo,
       dotColor: '#F59E0B',
       labelClass: 'text-[#92400E]',
+    },
+    {
+      key: 'not_registered',
+      label: 'Never Did',
+      mobileLabel: 'Never Did',
+      count: pvcNotRegistered,
+      percent: pNotReg,
+      dotColor: '#6366F1',
+      labelClass: 'text-[#3730A3]',
     },
     {
       key: 'dont_care',
@@ -105,7 +122,7 @@ export function PvcArcSummary({
             viewBox="0 0 260 144"
             className="block w-full overflow-visible"
             role="img"
-            aria-label={`PVC Readiness: ${totalVotes} total voters, ${pYes}% have PVC, ${pNo}% no PVC yet, ${pDc}% don't care`}
+            aria-label={`PVC Readiness: ${totalVotes} total voters, ${pYes}% have PVC, ${pNo}% no PVC yet, ${pNotReg}% never did PVC, ${pDc}% don't care`}
           >
             {/* Base track */}
             <path
@@ -137,6 +154,18 @@ export function PvcArcSummary({
               strokeDasharray={`${lenNo} 400`}
               strokeDashoffset={offNo}
               style={{ opacity: arcOpacity('no') }}
+              className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-500 ease-out"
+            />
+            {/* Royal Indigo: Never Did PVC */}
+            <path
+              d="M 24 130 A 106 106 0 0 1 236 130"
+              fill="none"
+              stroke="#6366F1"
+              strokeWidth={22}
+              strokeLinecap="butt"
+              strokeDasharray={`${lenNotReg} 400`}
+              strokeDashoffset={offNotReg}
+              style={{ opacity: arcOpacity('not_registered') }}
               className="transition-[stroke-dasharray,stroke-dashoffset,opacity] duration-500 ease-out"
             />
             {/* Lagoon Sky: Don't Care */}
@@ -198,7 +227,12 @@ export function PvcArcSummary({
                   <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
                   <AnimatedNumber value={pvcNo} />
                 </span>{' '}
-                don&apos;t have PVC ({pNo}%), and{' '}
+                don&apos;t have it yet ({pNo}%),{' '}
+                <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
+                  <span className="inline-block h-2 w-2 rounded-full bg-[#6366F1]" />
+                  <AnimatedNumber value={pvcNotRegistered} />
+                </span>{' '}
+                didn&apos;t do PVC ({pNotReg}%), and{' '}
                 <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
                   <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9]" />
                   <AnimatedNumber value={pvcDontCare} />
@@ -216,8 +250,8 @@ export function PvcArcSummary({
         </div>
       </div>
 
-      {/* Bottom: Borderless 3-column hairline-divided ledger (zero nested boxes) */}
-      <div className="mt-5 grid grid-cols-3 divide-x divide-[#0C3324]/12 border-t border-[#0C3324]/10 pt-4">
+      {/* Bottom: Borderless hairline-divided ledger (2x2 on phone, 4-col on tablet/desktop) */}
+      <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 border-t border-[#0C3324]/10 pt-4 sm:grid-cols-4 sm:gap-0 sm:divide-x sm:divide-[#0C3324]/12">
         {groups.map((group) => (
           <button
             key={group.key}
@@ -226,7 +260,7 @@ export function PvcArcSummary({
             onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(group.key)}
             onBlur={() => setHovered(null)}
-            className={`group flex cursor-pointer flex-col items-start px-2.5 text-left transition-opacity first:pl-0 last:pr-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008751] sm:px-4 ${colOpacity(group.key)}`}
+            className={`group flex cursor-pointer flex-col items-start text-left transition-opacity focus:outline-none focus-visible:ring-2 focus-visible:ring-[#008751] sm:px-3.5 sm:first:pl-0 sm:last:pr-0 ${colOpacity(group.key)}`}
           >
             <span className="flex items-center gap-1.5">
               <span
@@ -234,7 +268,7 @@ export function PvcArcSummary({
                 style={{ backgroundColor: group.dotColor }}
                 aria-hidden="true"
               />
-              <span className={`truncate text-[11px] font-bold sm:text-xs ${group.labelClass}`}>
+              <span className={`truncate text-xs font-bold ${group.labelClass}`}>
                 <span className="sm:hidden">{group.mobileLabel}</span>
                 <span className="hidden sm:inline">{group.label}</span>
               </span>
@@ -249,11 +283,8 @@ export function PvcArcSummary({
               />
             )}
 
-            <span className="mt-1 text-[11px] font-semibold text-[#426355] sm:text-xs">
-              <span className="sm:hidden">{group.percent}%</span>
-              <span className="hidden sm:inline">
-                {group.percent}% of {totalVotes.toLocaleString('en-NG')}
-              </span>
+            <span className="mt-1 text-xs font-semibold text-[#426355]">
+              {group.percent}% of {totalVotes.toLocaleString('en-NG')}
             </span>
           </button>
         ))}

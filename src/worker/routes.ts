@@ -103,6 +103,9 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
     } else if (pvc === 'no') {
       title = 'No PVC Yet — I Checked In on NaijaPulse 2027';
       imagePath = '/og/pvc-no.png';
+    } else if (pvc === 'not_registered') {
+      title = 'Never Did PVC — I Checked In on NaijaPulse 2027';
+      imagePath = '/og/pvc-not-registered.png';
     } else if (pvc === 'dont_care') {
       title = 'Just Vibing — I Checked In on NaijaPulse 2027';
       imagePath = '/og/pvc-vibes.png';
@@ -277,7 +280,8 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
       const body: ErrorResponse = {
         ok: false,
         code: 'INVALID_INPUT',
-        message: 'Please pick a valid PVC option (yes, no, or dont_care).',
+        message:
+          'Please pick a valid PVC option (yes, no, not_registered, or dont_care).',
       };
       return c.json(body, 400);
     }

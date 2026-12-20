@@ -78,6 +78,7 @@ export function useLiveMetrics() {
       const pvc = { ...prev.pvc };
       if (vote.pvcStatus === 'yes') pvc.yes += 1;
       else if (vote.pvcStatus === 'no') pvc.no += 1;
+      else if (vote.pvcStatus === 'not_registered') pvc.notRegistered += 1;
       else pvc.dontCare += 1;
 
       const candidates = prev.candidates.map((candidate) => {
@@ -87,6 +88,9 @@ export function useLiveMetrics() {
           total: candidate.total + 1,
           pvcYes: candidate.pvcYes + (vote.pvcStatus === 'yes' ? 1 : 0),
           pvcNo: candidate.pvcNo + (vote.pvcStatus === 'no' ? 1 : 0),
+          pvcNotRegistered:
+            candidate.pvcNotRegistered +
+            (vote.pvcStatus === 'not_registered' ? 1 : 0),
           pvcDontCare:
             candidate.pvcDontCare + (vote.pvcStatus === 'dont_care' ? 1 : 0),
         };

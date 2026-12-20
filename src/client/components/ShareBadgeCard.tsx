@@ -30,6 +30,12 @@ const BADGE_COPY = {
     accent: '#D97706',
     soft: '#FFFBEB',
   },
+  not_registered: {
+    headline: 'NEVER DID PVC',
+    subline: 'Still Dropped My 2027 Pulse',
+    accent: '#4F46E5',
+    soft: '#EEF2FF',
+  },
   dont_care: {
     headline: 'JUST VIBING',
     subline: 'Drop My Pulse, No Stress',

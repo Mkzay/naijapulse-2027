@@ -19,12 +19,17 @@ import {
   verifyAndParseVoteToken,
   verifyVoteToken,
 } from './antiSpam';
-import { readLiveMetrics, recordVoteAtomic, updateVoteAtomic } from './db';
+import {
+  readLiveMetrics,
+  readTotalVotes,
+  recordVoteAtomic,
+  updateVoteAtomic,
+} from './db';
 import type { WorkerEnv } from './env';
 
 const DEFAULT_MAX_VOTES_PER_IP_DAY = 5;
 const DEV_FALLBACK_SECRET = 'naijapulse-2027-local-dev-secret-change-in-prod';
-const METRICS_CACHE_TTL_SECONDS = 3;
+const METRICS_CACHE_TTL_SECONDS = 10;
 
 function getCookieSecret(env: WorkerEnv): string {
   return env.COOKIE_SECRET && env.COOKIE_SECRET.length >= 16
@@ -104,8 +109,7 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
 
     let totalVotes = 0;
     try {
-      const metrics = await readLiveMetrics(c.env.DB);
-      totalVotes = metrics.totalVotes;
+      totalVotes = await readTotalVotes(c.env.DB);
     } catch {
       totalVotes = 0;
     }
@@ -198,7 +202,7 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
 </html>`;
 
     return c.html(html, 200, {
-      'Cache-Control': 'public, max-age=60',
+      'Cache-Control': 'public, max-age=60, s-maxage=120, stale-while-revalidate=300',
       Vary: 'X-Forwarded-Host',
     });
   });
@@ -224,7 +228,10 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
       const response = c.json(metrics, 200, {
         'Cache-Control': bypassCache
           ? 'no-store'
-          : `public, max-age=${METRICS_CACHE_TTL_SECONDS}`,
+          : `public, max-age=5, s-maxage=${METRICS_CACHE_TTL_SECONDS}, stale-while-revalidate=30`,
+        'CDN-Cache-Control': bypassCache
+          ? 'no-store'
+          : `public, max-age=${METRICS_CACHE_TTL_SECONDS}, stale-while-revalidate=30`,
       });
 
       if (cache && !bypassCache) {
@@ -349,17 +356,6 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
           message: 'Too many votes from this network today. Try again tomorrow!',
         };
         return c.json(body, 429);
-      }
-
-      const cache = getEdgeCache();
-      if (cache) {
-        let execCtx: ExecutionContext | undefined;
-        try {
-          execCtx = c.executionCtx;
-        } catch {
-          execCtx = undefined;
-        }
-        scheduleBackground(execCtx, cache.delete(getMetricsCacheKey(c.req.url)));
       }
 
       const metrics = await readLiveMetrics(c.env.DB);
@@ -493,22 +489,6 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
             "You've already changed your vote today. You can update it again tomorrow!",
         };
         return c.json(body, 429);
-      }
-
-      if (result.status === 'updated') {
-        const cache = getEdgeCache();
-        if (cache) {
-          let execCtx: ExecutionContext | undefined;
-          try {
-            execCtx = c.executionCtx;
-          } catch {
-            execCtx = undefined;
-          }
-          scheduleBackground(
-            execCtx,
-            cache.delete(getMetricsCacheKey(c.req.url)),
-          );
-        }
       }
 
       const metrics = await readLiveMetrics(c.env.DB);

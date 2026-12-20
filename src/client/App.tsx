@@ -17,6 +17,9 @@ type AppStep = 'pvc' | 'ballot' | 'results';
 export function App() {
   const { voteRecord, hasVoted, canEditToday, saveVote, markEditedToday } =
     useVoterState();
+  const [step, setStep] = useState<AppStep>(() =>
+    hasVoted ? 'results' : 'pvc',
+  );
   const {
     metrics,
     loading,
@@ -24,11 +27,7 @@ export function App() {
     refresh,
     replaceMetrics,
     optimisticIncrement,
-  } = useLiveMetrics();
-
-  const [step, setStep] = useState<AppStep>(() =>
-    hasVoted ? 'results' : 'pvc',
-  );
+  } = useLiveMetrics(step === 'results');
   const [selectedPvc, setSelectedPvc] = useState<PvcStatus | null>(null);
   const [isEditingVote, setIsEditingVote] = useState(false);
   const [editNotice, setEditNotice] = useState<string | null>(null);

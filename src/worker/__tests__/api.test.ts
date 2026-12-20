@@ -47,6 +47,15 @@ class FakeD1Database {
           const row = db.voteRevisions.get(voteId);
           return row ? ({ ...row } as T) : null;
         }
+        if (
+          normalized === 'SELECT COALESCE(SUM(count), 0) AS total FROM pvc_counts'
+        ) {
+          let total = 0;
+          for (const v of db.pvc.values()) {
+            total += v;
+          }
+          return { total } as T;
+        }
         return null;
       },
       async all<T = Record<string, unknown>>(): Promise<{ results: T[] }> {
@@ -884,5 +893,21 @@ describe('NaijaPulse 2027 Worker API', () => {
       );
       expect(res.status).toBe(201);
     }
+  });
+
+  it('sets shared CDN cache headers on GET /api/metrics and bypasses cache on ?fresh=1', async () => {
+    const cached = await app.request('/api/metrics', {}, env);
+    expect(cached.status).toBe(200);
+    expect(cached.headers.get('Cache-Control')).toContain(
+      's-maxage=10, stale-while-revalidate=30',
+    );
+    expect(cached.headers.get('CDN-Cache-Control')).toContain(
+      'max-age=10, stale-while-revalidate=30',
+    );
+
+    const fresh = await app.request('/api/metrics?fresh=1', {}, env);
+    expect(fresh.status).toBe(200);
+    expect(fresh.headers.get('Cache-Control')).toBe('no-store');
+    expect(fresh.headers.get('CDN-Cache-Control')).toBe('no-store');
   });
 });

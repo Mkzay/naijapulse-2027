@@ -84,6 +84,14 @@ export async function ensureSchema(db: D1Database): Promise<void> {
   initializedDbs.add(db);
 }
 
+export async function readTotalVotes(db: D1Database): Promise<number> {
+  await ensureSchema(db);
+  const row = await db
+    .prepare('SELECT COALESCE(SUM(count), 0) AS total FROM pvc_counts')
+    .first<{ total: number }>();
+  return Number(row?.total) || 0;
+}
+
 export async function readLiveMetrics(
   db: D1Database,
 ): Promise<LiveMetricsResponse> {

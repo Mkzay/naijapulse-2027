@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LiveMetricsResponse, PvcStatus } from '../../shared/types';
 
-const POLL_INTERVAL_MS = 4000;
+const ACTIVE_POLL_INTERVAL_MS = 15_000;
+const IDLE_POLL_INTERVAL_MS = 45_000;
+const ACTIVE_POLL_TICKS = 8; // ~2 minutes at 15s before backing off to 45s
+const MIN_VISIBILITY_REFETCH_MS = 10_000;
 
 interface OptimisticVote {
   pvcStatus: PvcStatus;
@@ -9,12 +12,15 @@ interface OptimisticVote {
   stateCode: string | null;
 }
 
-export function useLiveMetrics() {
+export function useLiveMetrics(enablePolling = true) {
   const [metrics, setMetrics] = useState<LiveMetricsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+
   const mountedRef = useRef(true);
+  const lastFetchedAtRef = useRef(0);
+  const tickCountRef = useRef(0);
 
   const fetchMetrics = useCallback(async (fresh = false) => {
     if (!mountedRef.current) return;
@@ -29,6 +35,7 @@ export function useLiveMetrics() {
       }
       const data = (await response.json()) as LiveMetricsResponse;
       if (!mountedRef.current) return;
+      lastFetchedAtRef.current = Date.now();
       setMetrics(data);
       setError(null);
     } catch {
@@ -42,31 +49,66 @@ export function useLiveMetrics() {
     }
   }, []);
 
+  // Fetch once on initial mount so Step 1 immediately displays real counts.
   useEffect(() => {
     mountedRef.current = true;
     void fetchMetrics(false);
-
-    const interval = window.setInterval(() => {
-      if (document.visibilityState === 'visible') {
-        void fetchMetrics(false);
-      }
-    }, POLL_INTERVAL_MS);
-
-    const handleVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        void fetchMetrics(false);
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-
     return () => {
       mountedRef.current = false;
-      window.clearInterval(interval);
-      document.removeEventListener('visibilitychange', handleVisibility);
     };
   }, [fetchMetrics]);
 
+  // Adaptive background polling: only while viewing Live Results and tab is visible.
+  useEffect(() => {
+    if (!enablePolling) {
+      return;
+    }
+
+    tickCountRef.current = 0;
+    let timerId: number | undefined;
+
+    const scheduleNext = () => {
+      const delay =
+        tickCountRef.current < ACTIVE_POLL_TICKS
+          ? ACTIVE_POLL_INTERVAL_MS
+          : IDLE_POLL_INTERVAL_MS;
+
+      timerId = window.setTimeout(() => {
+        if (!mountedRef.current) return;
+        if (document.visibilityState === 'visible') {
+          tickCountRef.current += 1;
+          void fetchMetrics(false);
+        }
+        scheduleNext();
+      }, delay);
+    };
+
+    const handleVisibility = () => {
+      if (document.visibilityState !== 'visible') return;
+      tickCountRef.current = 0;
+      if (Date.now() - lastFetchedAtRef.current >= MIN_VISIBILITY_REFETCH_MS) {
+        void fetchMetrics(false);
+      }
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+      scheduleNext();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    scheduleNext();
+
+    return () => {
+      if (timerId !== undefined) {
+        window.clearTimeout(timerId);
+      }
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [enablePolling, fetchMetrics]);
+
   const replaceMetrics = useCallback((fresh: LiveMetricsResponse) => {
+    lastFetchedAtRef.current = Date.now();
+    tickCountRef.current = 0;
     setMetrics(fresh);
     setError(null);
     setLoading(false);

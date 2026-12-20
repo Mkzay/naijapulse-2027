@@ -17,6 +17,7 @@ import { PvcArcSummary } from './PvcArcSummary';
 import { ShareBadgeCard } from './ShareBadgeCard';
 
 type FilterMode = 'all' | 'pvc_yes' | 'non_pvc';
+type SortMode = 'votes' | 'pvc_yes' | 'pvc_rate';
 
 interface LiveDashboardProps {
   metrics: LiveMetricsResponse | null;
@@ -51,6 +52,7 @@ export function LiveDashboard({
   onGoVote,
 }: LiveDashboardProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('votes');
   const [boardQuery, setBoardQuery] = useState('');
   const [showAllBallot, setShowAllBallot] = useState(false);
 
@@ -76,11 +78,32 @@ export function LiveDashboard({
         candidate,
         count: getCandidateCount(candidate, filter),
       }))
-      .sort(
-        (a, b) =>
+      .sort((a, b) => {
+        if (sortMode === 'pvc_yes') {
+          return (
+            b.candidate.pvcYes - a.candidate.pvcYes ||
+            b.candidate.total - a.candidate.total ||
+            a.candidate.partyAcronym.localeCompare(b.candidate.partyAcronym)
+          );
+        }
+        if (sortMode === 'pvc_rate') {
+          const rateA =
+            a.candidate.total > 0 ? a.candidate.pvcYes / a.candidate.total : -1;
+          const rateB =
+            b.candidate.total > 0 ? b.candidate.pvcYes / b.candidate.total : -1;
+          return (
+            rateB - rateA ||
+            b.candidate.pvcYes - a.candidate.pvcYes ||
+            b.candidate.total - a.candidate.total ||
+            a.candidate.partyAcronym.localeCompare(b.candidate.partyAcronym)
+          );
+        }
+        return (
           b.count - a.count ||
-          a.candidate.partyAcronym.localeCompare(b.candidate.partyAcronym),
-      );
+          b.candidate.pvcYes - a.candidate.pvcYes ||
+          a.candidate.partyAcronym.localeCompare(b.candidate.partyAcronym)
+        );
+      });
 
     const normalized = boardQuery.trim().toLowerCase();
     if (!normalized) return sorted;
@@ -91,7 +114,7 @@ export function LiveDashboard({
         candidate.partyAcronym.toLowerCase().includes(normalized) ||
         candidate.partyName.toLowerCase().includes(normalized),
     );
-  }, [metrics, filter, boardQuery]);
+  }, [metrics, filter, sortMode, boardQuery]);
 
   const visibleCandidates = useMemo(() => {
     if (showAllBallot || boardQuery.trim()) return rankedCandidates;
@@ -255,35 +278,71 @@ export function LiveDashboard({
             </div>
           </div>
 
-          {/* Inline quick search on the results board */}
+          {/* Inline quick search + compact sort pills on the results board */}
           {!loading && filteredTotal > 0 && (
-            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-[#0C3324]/10 bg-[#F8FAF8] px-3 py-2">
-              <MagnifyingGlass
-                weight="bold"
-                className="h-4 w-4 shrink-0 text-[#426355]"
-                aria-hidden="true"
-              />
-              <label htmlFor="board-search" className="sr-only">
-                Find a candidate on the live board
-              </label>
-              <input
-                id="board-search"
-                type="search"
-                value={boardQuery}
-                onChange={(event) => setBoardQuery(event.target.value)}
-                placeholder="Find candidate or party..."
-                className="w-full min-w-0 bg-transparent text-xs font-medium text-[#0C3324] placeholder:text-[#5C7A6D] focus:outline-none sm:text-sm"
-              />
-              {boardQuery && (
-                <button
-                  type="button"
-                  onClick={() => setBoardQuery('')}
-                  aria-label="Clear board search"
-                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#426355] hover:text-[#0C3324] cursor-pointer"
-                >
-                  <X weight="bold" className="h-3 w-3" />
-                </button>
-              )}
+            <div className="mt-3.5 flex flex-col gap-2 sm:flex-row sm:items-center">
+              <div className="flex flex-1 items-center gap-2 rounded-xl border border-[#0C3324]/10 bg-[#F8FAF8] px-3 py-2">
+                <MagnifyingGlass
+                  weight="bold"
+                  className="h-4 w-4 shrink-0 text-[#426355]"
+                  aria-hidden="true"
+                />
+                <label htmlFor="board-search" className="sr-only">
+                  Find a candidate on the live board
+                </label>
+                <input
+                  id="board-search"
+                  type="search"
+                  value={boardQuery}
+                  onChange={(event) => setBoardQuery(event.target.value)}
+                  placeholder="Find candidate or party..."
+                  className="w-full min-w-0 bg-transparent text-xs font-medium text-[#0C3324] placeholder:text-[#5C7A6D] focus:outline-none sm:text-sm"
+                />
+                {boardQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setBoardQuery('')}
+                    aria-label="Clear board search"
+                    className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#426355] hover:text-[#0C3324] cursor-pointer"
+                  >
+                    <X weight="bold" className="h-3 w-3" />
+                  </button>
+                )}
+              </div>
+
+              <div
+                className="flex shrink-0 items-center gap-1 rounded-xl border border-[#0C3324]/10 bg-[#F8FAF8] p-1"
+                role="group"
+                aria-label="Sort candidates"
+              >
+                <span className="pl-1.5 pr-0.5 text-[11px] font-bold text-[#547264] whitespace-nowrap">
+                  Sort:
+                </span>
+                {(
+                  [
+                    { id: 'votes', label: 'Votes' },
+                    { id: 'pvc_yes', label: 'Most PVC' },
+                    { id: 'pvc_rate', label: 'PVC %' },
+                  ] as const
+                ).map((option) => {
+                  const active = sortMode === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSortMode(option.id)}
+                      className={`flex-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all whitespace-nowrap cursor-pointer sm:flex-none ${
+                        active
+                          ? 'bg-white text-[#0C3324] shadow-xs'
+                          : 'text-[#426355] hover:text-[#0C3324]'
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -398,6 +457,82 @@ export function LiveDashboard({
                         }}
                       />
                     </div>
+
+                    {candidate.total > 0 && (
+                      <div className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-[#0C3324]/8 pt-2 text-[11px] tabular-nums sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-x-4 sm:gap-y-1">
+                        <span
+                          className={`inline-flex items-center gap-1.5 transition-opacity ${
+                            filter === 'non_pvc' ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#008751]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-[#426355]">
+                            Have PVC
+                          </span>
+                          <span className="font-bold text-[#0C3324]">
+                            <AnimatedNumber value={candidate.pvcYes} /> (
+                            {pct(candidate.pvcYes, candidate.total)}%)
+                          </span>
+                        </span>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 transition-opacity ${
+                            filter === 'pvc_yes' ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#F59E0B]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-[#426355]">
+                            No PVC Yet
+                          </span>
+                          <span className="font-bold text-[#0C3324]">
+                            <AnimatedNumber value={candidate.pvcNo} /> (
+                            {pct(candidate.pvcNo, candidate.total)}%)
+                          </span>
+                        </span>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 transition-opacity ${
+                            filter === 'pvc_yes' ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#6366F1]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-[#426355]">
+                            Never Did
+                          </span>
+                          <span className="font-bold text-[#0C3324]">
+                            <AnimatedNumber value={candidate.pvcNotRegistered} /> (
+                            {pct(candidate.pvcNotRegistered, candidate.total)}%)
+                          </span>
+                        </span>
+
+                        <span
+                          className={`inline-flex items-center gap-1.5 transition-opacity ${
+                            filter === 'pvc_yes' ? 'opacity-60' : ''
+                          }`}
+                        >
+                          <span
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#0EA5E9]"
+                            aria-hidden="true"
+                          />
+                          <span className="font-medium text-[#426355]">
+                            Don&apos;t Care
+                          </span>
+                          <span className="font-bold text-[#0C3324]">
+                            <AnimatedNumber value={candidate.pvcDontCare} /> (
+                            {pct(candidate.pvcDontCare, candidate.total)}%)
+                          </span>
+                        </span>
+                      </div>
+                    )}
                   </div>
                 );
               })}

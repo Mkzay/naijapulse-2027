@@ -11,12 +11,12 @@ import {
 } from '@phosphor-icons/react';
 import { CANDIDATES } from '../../shared/candidates';
 import {
-  NIGERIAN_LOCATIONS,
   POPULAR_LOCATION_CODES,
   STATE_MAP,
 } from '../../shared/states';
 import type { PvcStatus } from '../../shared/types';
 import { CandidateAvatar, PartyLogoBadge } from './CandidateIdentity';
+import { StateDropdown } from './StateDropdown';
 
 interface BallotStepProps {
   pvcStatus: PvcStatus;
@@ -167,7 +167,7 @@ export function BallotStep({
           </div>
         )
       ) : (
-        <div className="card-surface mt-5 rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5">
+        <div className="card-surface relative z-30 mt-5 rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             htmlFor="state-selector"
@@ -196,19 +196,11 @@ export function BallotStep({
         </div>
 
         <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-center">
-          <select
+          <StateDropdown
             id="state-selector"
             value={stateCode}
-            onChange={(event) => setStateCode(event.target.value)}
-            className="w-full shrink-0 rounded-xl border border-[#0C3324]/15 bg-[#F8FAF8] px-3.5 py-2.5 text-sm font-semibold text-[#0C3324] focus:border-[#008751] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#008751]/12 md:w-64"
-          >
-            <option value="">All 36 states &amp; Diaspora...</option>
-            {NIGERIAN_LOCATIONS.map((loc) => (
-              <option key={loc.code} value={loc.code}>
-                {loc.name}
-              </option>
-            ))}
-          </select>
+            onChange={setStateCode}
+          />
 
           <div className="flex flex-wrap gap-1.5">
             {POPULAR_LOCATION_CODES.map((code) => {

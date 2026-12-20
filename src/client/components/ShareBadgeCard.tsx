@@ -3,6 +3,7 @@ import {
   Check,
   Copy,
   DownloadSimple,
+  PencilSimple,
   ShieldCheck,
   SnapchatLogo,
   WhatsappLogo,
@@ -15,6 +16,8 @@ import { useElectionCountdown } from '../hooks/useElectionCountdown';
 
 interface ShareBadgeCardProps {
   voteRecord: LocalVoteRecord;
+  canEditToday: boolean;
+  onEditVote: () => void;
 }
 
 const BADGE_COPY = {
@@ -185,7 +188,11 @@ function drawBadgeCanvas(
   return canvas;
 }
 
-export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
+export function ShareBadgeCard({
+  voteRecord,
+  canEditToday,
+  onEditVote,
+}: ShareBadgeCardProps) {
   const countdown = useElectionCountdown();
   const [showCandidate, setShowCandidate] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -369,6 +376,28 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
               </>
             )}
           </button>
+        </div>
+
+        <div className="mt-0.5 border-t border-[#0C3324]/8 pt-2.5 text-center">
+          {canEditToday ? (
+            <div className="flex flex-col items-center gap-1">
+              <button
+                type="button"
+                onClick={onEditVote}
+                className="inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-[#F8FAF8] px-3 py-2 text-xs font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
+              >
+                <PencilSimple weight="bold" className="h-3.5 w-3.5 text-[#008751]" />
+                <span>Change my vote</span>
+              </button>
+              <span className="text-[11px] font-medium text-[#547264]">
+                PVC &amp; candidate · once per day
+              </span>
+            </div>
+          ) : (
+            <p className="text-[11px] font-medium text-[#547264]">
+              Vote updated today · next change available tomorrow
+            </p>
+          )}
         </div>
       </div>
     </div>

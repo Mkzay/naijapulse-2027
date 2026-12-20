@@ -13,6 +13,11 @@ export interface VoteRequest {
   stateCode?: string | null;
 }
 
+export interface UpdateVoteRequest {
+  pvcStatus: PvcStatus;
+  candidateId: string;
+}
+
 export interface CandidateInfo {
   id: string;
   partyAcronym: string;
@@ -72,12 +77,16 @@ export interface VoteResponse {
     pvcStatus: PvcStatus;
     candidateId: string;
     stateCode: string | null;
+    lastEditedDay?: string | null;
   };
 }
 
 export type ErrorCode =
   | 'INVALID_INPUT'
   | 'ALREADY_VOTED'
+  | 'NO_VOTE_FOUND'
+  | 'STALE_VOTE'
+  | 'EDIT_LIMIT_REACHED'
   | 'RATE_LIMITED'
   | 'INTERNAL_ERROR';
 

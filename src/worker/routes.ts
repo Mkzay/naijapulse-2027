@@ -10,13 +10,15 @@ import {
 import {
   VOTE_COOKIE_NAME,
   buildVoteCookieHeader,
+  generateVoteId,
   getClientIp,
   getUtcDayBucket,
   hashIpForDay,
-  signVoteToken,
+  signVoteTokenV2,
+  verifyAndParseVoteToken,
   verifyVoteToken,
 } from './antiSpam';
-import { readLiveMetrics, recordVoteAtomic } from './db';
+import { readLiveMetrics, recordVoteAtomic, updateVoteAtomic } from './db';
 import type { WorkerEnv } from './env';
 
 const DEFAULT_MAX_VOTES_PER_IP_DAY = 5;
@@ -314,7 +316,9 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
       const ipHash = await hashIpForDay(clientIp, dayBucket, secret);
       const maxVotesPerIpDay = getMaxVotesPerIpDay(c.env);
 
+      const voteId = generateVoteId();
       const { limited } = await recordVoteAtomic(c.env.DB, {
+        voteId,
         pvcStatus,
         candidateId,
         stateCode: normalizedState,
@@ -344,7 +348,17 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
       }
 
       const metrics = await readLiveMetrics(c.env.DB);
-      const token = await signVoteToken(pvcStatus, candidateId, secret);
+      const token = await signVoteTokenV2(
+        {
+          voteId,
+          revision: 1,
+          pvcStatus,
+          candidateId,
+          stateCode: normalizedState,
+          lastEditDay: null,
+        },
+        secret,
+      );
       const cookieHeader = buildVoteCookieHeader(token, c.req.url);
 
       const responseBody: VoteResponse = {
@@ -354,6 +368,7 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
           pvcStatus,
           candidateId,
           stateCode: normalizedState,
+          lastEditedDay: null,
         },
       };
 
@@ -372,6 +387,155 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
         ok: false,
         code: 'INTERNAL_ERROR',
         message: 'Something went wrong stamping your vote. Please try again.',
+      };
+      return c.json(body, 500);
+    }
+  });
+
+  app.put('/api/vote', async (c) => {
+    const secret = getCookieSecret(c.env);
+    const existingToken = getCookie(c, VOTE_COOKIE_NAME);
+    const parsed = await verifyAndParseVoteToken(existingToken, secret);
+
+    if (!parsed || parsed.version !== 'v2' || !parsed.voteId) {
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'NO_VOTE_FOUND',
+        message: "We couldn't find your previous vote on this browser.",
+      };
+      return c.json(body, 401);
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'INVALID_INPUT',
+        message: 'Invalid JSON request body.',
+      };
+      return c.json(body, 400);
+    }
+
+    if (!rawBody || typeof rawBody !== 'object') {
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'INVALID_INPUT',
+        message: 'Please choose your updated PVC status and candidate.',
+      };
+      return c.json(body, 400);
+    }
+
+    const { pvcStatus, candidateId } = rawBody as Record<string, unknown>;
+
+    if (!isValidPvcStatus(pvcStatus)) {
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'INVALID_INPUT',
+        message:
+          'Please pick a valid PVC option (yes, no, not_registered, or dont_care).',
+      };
+      return c.json(body, 400);
+    }
+
+    if (!isValidCandidateId(candidateId)) {
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'INVALID_INPUT',
+        message: 'Please choose a valid candidate from the 2027 ballot.',
+      };
+      return c.json(body, 400);
+    }
+
+    try {
+      const result = await updateVoteAtomic(c.env.DB, {
+        voteId: parsed.voteId,
+        expectedRevision: parsed.revision,
+        oldPvcStatus: parsed.pvcStatus,
+        oldCandidateId: parsed.candidateId,
+        stateCode: parsed.stateCode,
+        newPvcStatus: pvcStatus,
+        newCandidateId: candidateId,
+        todayBucket: getUtcDayBucket(),
+      });
+
+      if (result.status === 'stale_token') {
+        const body: ErrorResponse = {
+          ok: false,
+          code: 'STALE_VOTE',
+          message:
+            'Your saved vote session is out of date. Please refresh the page.',
+        };
+        return c.json(body, 409);
+      }
+
+      if (result.status === 'edit_limit_reached') {
+        const body: ErrorResponse = {
+          ok: false,
+          code: 'EDIT_LIMIT_REACHED',
+          message:
+            "You've already changed your vote today. You can update it again tomorrow!",
+        };
+        return c.json(body, 429);
+      }
+
+      if (result.status === 'updated') {
+        const cache = getEdgeCache();
+        if (cache) {
+          let execCtx: ExecutionContext | undefined;
+          try {
+            execCtx = c.executionCtx;
+          } catch {
+            execCtx = undefined;
+          }
+          scheduleBackground(
+            execCtx,
+            cache.delete(getMetricsCacheKey(c.req.url)),
+          );
+        }
+      }
+
+      const metrics = await readLiveMetrics(c.env.DB);
+      const token = await signVoteTokenV2(
+        {
+          voteId: parsed.voteId,
+          revision: result.newRevision,
+          pvcStatus,
+          candidateId,
+          stateCode: parsed.stateCode,
+          lastEditDay: result.lastEditDay,
+        },
+        secret,
+      );
+      const cookieHeader = buildVoteCookieHeader(token, c.req.url);
+
+      const responseBody: VoteResponse = {
+        ok: true,
+        metrics,
+        recorded: {
+          pvcStatus,
+          candidateId,
+          stateCode: parsed.stateCode,
+          lastEditedDay: result.lastEditDay,
+        },
+      };
+
+      return c.json(responseBody, 200, {
+        'Set-Cookie': cookieHeader,
+        'Cache-Control': 'no-store',
+      });
+    } catch (err) {
+      console.error(
+        JSON.stringify({
+          event: 'vote_update_error',
+          message: err instanceof Error ? err.message : String(err),
+        }),
+      );
+      const body: ErrorResponse = {
+        ok: false,
+        code: 'INTERNAL_ERROR',
+        message: 'Something went wrong updating your vote. Please try again.',
       };
       return c.json(body, 500);
     }

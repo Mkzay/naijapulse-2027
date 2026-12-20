@@ -28,6 +28,11 @@ interface IpBucketRow {
   count: number;
 }
 
+interface VoteRevisionRow {
+  revision: number;
+  last_edit_day: string | null;
+}
+
 const initializedDbs = new WeakSet<D1Database>();
 
 export async function ensureSchema(db: D1Database): Promise<void> {
@@ -63,6 +68,13 @@ export async function ensureSchema(db: D1Database): Promise<void> {
         day_bucket TEXT NOT NULL,
         count INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (ip_hash, day_bucket)
+      )`,
+    ),
+    db.prepare(
+      `CREATE TABLE IF NOT EXISTS vote_revisions (
+        vote_id TEXT PRIMARY KEY,
+        revision INTEGER NOT NULL DEFAULT 1,
+        last_edit_day TEXT
       )`,
     ),
     db.prepare(
@@ -167,6 +179,7 @@ export async function readLiveMetrics(
 }
 
 export interface RecordVoteInput {
+  voteId: string;
   pvcStatus: PvcStatus;
   candidateId: string;
   stateCode: string | null;
@@ -210,6 +223,11 @@ export async function recordVoteAtomic(
          ON CONFLICT(ip_hash, day_bucket) DO UPDATE SET count = count + 1`,
       )
       .bind(input.ipHash, input.dayBucket),
+    db
+      .prepare(
+        `INSERT INTO vote_revisions (vote_id, revision, last_edit_day) VALUES (?, 1, NULL)`,
+      )
+      .bind(input.voteId),
   ];
 
   if (input.stateCode) {
@@ -225,4 +243,132 @@ export async function recordVoteAtomic(
 
   await db.batch(statements);
   return { limited: false };
+}
+
+export interface UpdateVoteInput {
+  voteId: string;
+  expectedRevision: number;
+  oldPvcStatus: PvcStatus;
+  oldCandidateId: string;
+  stateCode: string | null;
+  newPvcStatus: PvcStatus;
+  newCandidateId: string;
+  todayBucket: string;
+}
+
+export type UpdateVoteResult =
+  | { status: 'stale_token' }
+  | { status: 'edit_limit_reached' }
+  | { status: 'unchanged'; newRevision: number; lastEditDay: string | null }
+  | { status: 'updated'; newRevision: number; lastEditDay: string };
+
+export async function updateVoteAtomic(
+  db: D1Database,
+  input: UpdateVoteInput,
+): Promise<UpdateVoteResult> {
+  await ensureSchema(db);
+
+  const row = await db
+    .prepare('SELECT revision, last_edit_day FROM vote_revisions WHERE vote_id = ?')
+    .bind(input.voteId)
+    .first<VoteRevisionRow>();
+
+  if (!row || Number(row.revision) !== input.expectedRevision) {
+    return { status: 'stale_token' };
+  }
+
+  if (row.last_edit_day === input.todayBucket) {
+    return { status: 'edit_limit_reached' };
+  }
+
+  if (
+    input.oldPvcStatus === input.newPvcStatus &&
+    input.oldCandidateId === input.newCandidateId
+  ) {
+    return {
+      status: 'unchanged',
+      newRevision: input.expectedRevision,
+      lastEditDay: row.last_edit_day ?? null,
+    };
+  }
+
+  const lockResult = await db
+    .prepare(
+      `UPDATE vote_revisions
+       SET revision = revision + 1, last_edit_day = ?
+       WHERE vote_id = ? AND revision = ? AND (last_edit_day IS NULL OR last_edit_day != ?)`,
+    )
+    .bind(
+      input.todayBucket,
+      input.voteId,
+      input.expectedRevision,
+      input.todayBucket,
+    )
+    .run();
+
+  if (Number(lockResult.meta?.changes ?? 0) !== 1) {
+    const latest = await db
+      .prepare(
+        'SELECT revision, last_edit_day FROM vote_revisions WHERE vote_id = ?',
+      )
+      .bind(input.voteId)
+      .first<VoteRevisionRow>();
+    if (latest?.last_edit_day === input.todayBucket) {
+      return { status: 'edit_limit_reached' };
+    }
+    return { status: 'stale_token' };
+  }
+
+  const statements: D1PreparedStatement[] = [];
+
+  if (input.oldPvcStatus !== input.newPvcStatus) {
+    statements.push(
+      db
+        .prepare('UPDATE pvc_counts SET count = MAX(0, count - 1) WHERE status = ?')
+        .bind(input.oldPvcStatus),
+      db
+        .prepare(
+          `INSERT INTO pvc_counts (status, count) VALUES (?, 1)
+           ON CONFLICT(status) DO UPDATE SET count = count + 1`,
+        )
+        .bind(input.newPvcStatus),
+    );
+  }
+
+  statements.push(
+    db
+      .prepare(
+        'UPDATE candidate_counts SET count = MAX(0, count - 1) WHERE candidate_id = ? AND pvc_status = ?',
+      )
+      .bind(input.oldCandidateId, input.oldPvcStatus),
+    db
+      .prepare(
+        `INSERT INTO candidate_counts (candidate_id, pvc_status, count) VALUES (?, ?, 1)
+         ON CONFLICT(candidate_id, pvc_status) DO UPDATE SET count = count + 1`,
+      )
+      .bind(input.newCandidateId, input.newPvcStatus),
+  );
+
+  if (input.stateCode && input.oldPvcStatus !== input.newPvcStatus) {
+    statements.push(
+      db
+        .prepare(
+          'UPDATE state_counts SET count = MAX(0, count - 1) WHERE state_code = ? AND pvc_status = ?',
+        )
+        .bind(input.stateCode, input.oldPvcStatus),
+      db
+        .prepare(
+          `INSERT INTO state_counts (state_code, pvc_status, count) VALUES (?, ?, 1)
+           ON CONFLICT(state_code, pvc_status) DO UPDATE SET count = count + 1`,
+        )
+        .bind(input.stateCode, input.newPvcStatus),
+    );
+  }
+
+  await db.batch(statements);
+  return {
+    status: 'updated',
+    newRevision: input.expectedRevision + 1,
+    lastEditDay: input.todayBucket,
+  };
 }

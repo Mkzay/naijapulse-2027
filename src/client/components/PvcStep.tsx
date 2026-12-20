@@ -12,6 +12,9 @@ import { AnimatedNumber } from './AnimatedNumber';
 interface PvcStepProps {
   metrics: LiveMetricsResponse | null;
   loading: boolean;
+  isEditing?: boolean;
+  currentPvcStatus?: PvcStatus | null;
+  onCancelEdit?: () => void;
   onSelect: (status: PvcStatus) => void;
   onViewResults: () => void;
 }
@@ -78,6 +81,9 @@ const PVC_OPTIONS: readonly PvcOptionConfig[] = [
 export function PvcStep({
   metrics,
   loading,
+  isEditing = false,
+  currentPvcStatus = null,
+  onCancelEdit,
   onSelect,
   onViewResults,
 }: PvcStepProps) {
@@ -98,12 +104,29 @@ export function PvcStep({
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-x-10 lg:gap-y-7">
         {/* Block A: Headline & concise subtitle */}
         <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:self-start">
+          {isEditing && (
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#008751]/25 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
+                Updating your vote · once per day
+              </span>
+              {onCancelEdit && (
+                <button
+                  type="button"
+                  onClick={onCancelEdit}
+                  className="inline-flex cursor-pointer items-center rounded-full border border-[#0C3324]/15 bg-white px-3 py-1 text-xs font-bold text-[#0C3324] transition-colors hover:bg-[#F4F7F5]"
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
+          )}
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#0C3324] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.04]">
-            Do you have your PVC?
+            {isEditing ? 'Update your PVC status' : 'Do you have your PVC?'}
           </h1>
           <p className="mt-3 max-w-md text-base leading-relaxed text-[#426355] sm:text-lg">
-            PVC or no PVC, everyone can drop a fun pick for January 16, 2027 and
-            watch Nigeria&apos;s live numbers update in real time.
+            {isEditing
+              ? 'Pick your updated PVC status, then confirm your candidate pick. Your state stays locked.'
+              : "PVC or no PVC, everyone can drop a fun pick for January 16, 2027 and watch Nigeria's live numbers update in real time."}
           </p>
         </div>
 
@@ -115,7 +138,11 @@ export function PvcStep({
           className="card-surface flex flex-col overflow-hidden rounded-3xl border border-[#0C3324]/10 bg-white lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[#0C3324]/8 bg-[#F8FAF8] px-4 py-3 text-xs font-bold text-[#426355] sm:px-5">
-            <span>Pick your PVC status to continue</span>
+            <span>
+              {isEditing
+                ? 'Select your new PVC status'
+                : 'Pick your PVC status to continue'}
+            </span>
             <span className="rounded-full border border-[#0C3324]/10 bg-white px-2.5 py-0.5 text-[#0C3324] whitespace-nowrap">
               Step 1 of 2
             </span>
@@ -124,6 +151,7 @@ export function PvcStep({
           <div className="flex flex-1 flex-col divide-y divide-[#0C3324]/8">
             {PVC_OPTIONS.map((option, index) => {
               const Icon = option.Icon;
+              const isCurrent = isEditing && currentPvcStatus === option.status;
               const liveCount =
                 option.status === 'yes'
                   ? pvcYes
@@ -145,9 +173,11 @@ export function PvcStep({
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   onClick={() => onSelect(option.status)}
-                  className={`group relative flex min-h-[84px] w-full flex-1 cursor-pointer items-center justify-between gap-3 bg-white px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008751]/45 sm:gap-4 sm:px-5 sm:py-4.5 ${
-                    prefersReduced ? '' : 'active:scale-[0.995]'
-                  } ${option.hoverWashClass}`}
+                  className={`group relative flex min-h-[84px] w-full flex-1 cursor-pointer items-center justify-between gap-3 px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008751]/45 sm:gap-4 sm:px-5 sm:py-4.5 ${
+                    isCurrent
+                      ? 'bg-[#ECFDF3]/55 ring-2 ring-inset ring-[#008751]/35'
+                      : 'bg-white'
+                  } ${prefersReduced ? '' : 'active:scale-[0.995]'} ${option.hoverWashClass}`}
                 >
                   <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
                     <div
@@ -166,6 +196,11 @@ export function PvcStep({
                         >
                           {option.pidgin}
                         </span>
+                        {isCurrent && (
+                          <span className="rounded-full bg-[#008751] px-2 py-0.5 text-[10px] font-bold text-white whitespace-nowrap">
+                            Current
+                          </span>
+                        )}
                       </div>
                       <p className="mt-0.5 text-xs leading-relaxed text-[#426355] sm:text-sm">
                         {option.detail}

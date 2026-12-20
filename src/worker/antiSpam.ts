@@ -1,7 +1,32 @@
+import { isValidCandidateId } from '../shared/candidates';
+import { isValidStateCode } from '../shared/states';
+import { isValidPvcStatus, type PvcStatus } from '../shared/types';
+
 export const VOTE_COOKIE_NAME = 'naijapulse_voted';
 export const VOTE_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365; // 1 year
 
 const textEncoder = new TextEncoder();
+const DAY_BUCKET_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+export interface ParsedVoteToken {
+  version: 'v1' | 'v2';
+  voteId: string | null;
+  revision: number;
+  pvcStatus: PvcStatus;
+  candidateId: string;
+  stateCode: string | null;
+  lastEditDay: string | null;
+  timestamp: number;
+}
+
+export interface SignVoteTokenV2Input {
+  voteId: string;
+  revision: number;
+  pvcStatus: PvcStatus;
+  candidateId: string;
+  stateCode: string | null;
+  lastEditDay: string | null;
+}
 
 function toBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -41,6 +66,12 @@ async function importHmacKey(secret: string): Promise<CryptoKey> {
   );
 }
 
+export function generateVoteId(): string {
+  const idBytes = new Uint8Array(12);
+  crypto.getRandomValues(idBytes);
+  return toBase64Url(idBytes);
+}
+
 export async function signVoteToken(
   pvcStatus: string,
   candidateId: string,
@@ -62,39 +93,142 @@ export async function signVoteToken(
   return `${payload}.${signature}`;
 }
 
-export async function verifyVoteToken(
+export async function signVoteTokenV2(
+  input: SignVoteTokenV2Input,
+  secret: string,
+): Promise<string> {
+  const timestamp = Math.floor(Date.now() / 1000);
+  const statePart = input.stateCode ?? '_';
+  const editDayPart = input.lastEditDay ?? '_';
+  const payload = `v2.${input.voteId}.${input.revision}.${input.pvcStatus}.${input.candidateId}.${statePart}.${editDayPart}.${timestamp}`;
+
+  const key = await importHmacKey(secret);
+  const signatureBuffer = await crypto.subtle.sign(
+    'HMAC',
+    key,
+    textEncoder.encode(payload),
+  );
+  const signature = toBase64Url(new Uint8Array(signatureBuffer));
+  return `${payload}.${signature}`;
+}
+
+export async function verifyAndParseVoteToken(
   token: string | undefined | null,
   secret: string,
-): Promise<boolean> {
+): Promise<ParsedVoteToken | null> {
   if (!token || typeof token !== 'string') {
-    return false;
+    return null;
   }
   const lastDot = token.lastIndexOf('.');
   if (lastDot <= 0) {
-    return false;
+    return null;
   }
   const payload = token.slice(0, lastDot);
   const sigPart = token.slice(lastDot + 1);
-  if (!payload.startsWith('v1.')) {
-    return false;
+  if (!payload.startsWith('v1.') && !payload.startsWith('v2.')) {
+    return null;
   }
 
   const sigBytes = fromBase64Url(sigPart);
   if (!sigBytes || sigBytes.length !== 32) {
-    return false;
+    return null;
   }
 
+  let valid = false;
   try {
     const key = await importHmacKey(secret);
-    return await crypto.subtle.verify(
+    valid = await crypto.subtle.verify(
       'HMAC',
       key,
       sigBytes,
       textEncoder.encode(payload),
     );
   } catch {
-    return false;
+    return null;
   }
+
+  if (!valid) {
+    return null;
+  }
+
+  const parts = payload.split('.');
+  if (parts[0] === 'v1') {
+    // v1.<pvcStatus>.<candidateId>.<timestamp>.<nonce>
+    if (parts.length !== 5) return null;
+    const [, pvcStatus, candidateId, tsRaw] = parts;
+    if (!isValidPvcStatus(pvcStatus) || !isValidCandidateId(candidateId)) {
+      return null;
+    }
+    const timestamp = Number.parseInt(tsRaw ?? '', 10);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
+    return {
+      version: 'v1',
+      voteId: null,
+      revision: 1,
+      pvcStatus,
+      candidateId,
+      stateCode: null,
+      lastEditDay: null,
+      timestamp,
+    };
+  }
+
+  if (parts[0] === 'v2') {
+    // v2.<voteId>.<revision>.<pvcStatus>.<candidateId>.<stateCode|_>.<lastEditDay|_>.<timestamp>
+    if (parts.length !== 8) return null;
+    const [
+      ,
+      voteId,
+      revRaw,
+      pvcStatus,
+      candidateId,
+      stateRaw,
+      editDayRaw,
+      tsRaw,
+    ] = parts;
+
+    if (!voteId || !/^[A-Za-z0-9_-]+$/.test(voteId)) return null;
+    const revision = Number.parseInt(revRaw ?? '', 10);
+    if (!Number.isInteger(revision) || revision < 1) return null;
+    if (!isValidPvcStatus(pvcStatus) || !isValidCandidateId(candidateId)) {
+      return null;
+    }
+
+    let stateCode: string | null = null;
+    if (stateRaw !== '_') {
+      if (!isValidStateCode(stateRaw)) return null;
+      stateCode = stateRaw;
+    }
+
+    let lastEditDay: string | null = null;
+    if (editDayRaw !== '_') {
+      if (!editDayRaw || !DAY_BUCKET_RE.test(editDayRaw)) return null;
+      lastEditDay = editDayRaw;
+    }
+
+    const timestamp = Number.parseInt(tsRaw ?? '', 10);
+    if (!Number.isFinite(timestamp) || timestamp <= 0) return null;
+
+    return {
+      version: 'v2',
+      voteId,
+      revision,
+      pvcStatus,
+      candidateId,
+      stateCode,
+      lastEditDay,
+      timestamp,
+    };
+  }
+
+  return null;
+}
+
+export async function verifyVoteToken(
+  token: string | undefined | null,
+  secret: string,
+): Promise<boolean> {
+  return (await verifyAndParseVoteToken(token, secret)) !== null;
 }
 
 export async function hashIpForDay(

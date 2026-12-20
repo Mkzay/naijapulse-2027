@@ -18,6 +18,10 @@ class FakeD1Database {
   private candidates = new Map<string, number>();
   private states = new Map<string, number>();
   private ipBuckets = new Map<string, number>();
+  private voteRevisions = new Map<
+    string,
+    { revision: number; last_edit_day: string | null }
+  >();
 
   prepare(sql: string) {
     const db = this;
@@ -33,6 +37,15 @@ class FakeD1Database {
           const [ipHash, dayBucket] = boundArgs as [string, string];
           const count = db.ipBuckets.get(`${ipHash}|${dayBucket}`);
           return count !== undefined ? ({ count } as T) : null;
+        }
+        if (
+          normalized.startsWith(
+            'SELECT revision, last_edit_day FROM vote_revisions',
+          )
+        ) {
+          const [voteId] = boundArgs as [string];
+          const row = db.voteRevisions.get(voteId);
+          return row ? ({ ...row } as T) : null;
         }
         return null;
       },
@@ -61,14 +74,14 @@ class FakeD1Database {
   private async executeQuery<T>(
     sql: string,
     args: unknown[],
-  ): Promise<{ results: T[]; success: boolean }> {
+  ): Promise<{ results: T[]; success: boolean; meta: { changes: number } }> {
     const normalized = sql.replace(/\s+/g, ' ').trim();
 
     if (
       normalized.startsWith('CREATE TABLE') ||
       normalized.startsWith('INSERT OR IGNORE INTO pvc_counts')
     ) {
-      return { results: [], success: true };
+      return { results: [], success: true, meta: { changes: 0 } };
     }
 
     if (normalized === 'SELECT status, count FROM pvc_counts') {
@@ -76,7 +89,7 @@ class FakeD1Database {
         status,
         count,
       })) as T[];
-      return { results, success: true };
+      return { results, success: true, meta: { changes: 0 } };
     }
 
     if (
@@ -89,7 +102,7 @@ class FakeD1Database {
           return { candidate_id, pvc_status, count };
         },
       ) as T[];
-      return { results, success: true };
+      return { results, success: true, meta: { changes: 0 } };
     }
 
     if (normalized === 'SELECT state_code, pvc_status, count FROM state_counts') {
@@ -97,34 +110,97 @@ class FakeD1Database {
         const [state_code, pvc_status] = key.split('|');
         return { state_code, pvc_status, count };
       }) as T[];
-      return { results, success: true };
+      return { results, success: true, meta: { changes: 0 } };
     }
 
     if (normalized.startsWith('INSERT INTO pvc_counts')) {
       const [status] = args as [string];
       this.pvc.set(status, (this.pvc.get(status) ?? 0) + 1);
-      return { results: [], success: true };
+      return { results: [], success: true, meta: { changes: 1 } };
+    }
+
+    if (normalized.startsWith('UPDATE pvc_counts SET count = MAX(0, count - 1)')) {
+      const [status] = args as [string];
+      if (!this.pvc.has(status)) {
+        return { results: [], success: true, meta: { changes: 0 } };
+      }
+      this.pvc.set(status, Math.max(0, (this.pvc.get(status) ?? 0) - 1));
+      return { results: [], success: true, meta: { changes: 1 } };
     }
 
     if (normalized.startsWith('INSERT INTO candidate_counts')) {
       const [candidateId, pvcStatus] = args as [string, string];
       const key = `${candidateId}|${pvcStatus}`;
       this.candidates.set(key, (this.candidates.get(key) ?? 0) + 1);
-      return { results: [], success: true };
+      return { results: [], success: true, meta: { changes: 1 } };
+    }
+
+    if (
+      normalized.startsWith(
+        'UPDATE candidate_counts SET count = MAX(0, count - 1)',
+      )
+    ) {
+      const [candidateId, pvcStatus] = args as [string, string];
+      const key = `${candidateId}|${pvcStatus}`;
+      if (!this.candidates.has(key)) {
+        return { results: [], success: true, meta: { changes: 0 } };
+      }
+      this.candidates.set(key, Math.max(0, (this.candidates.get(key) ?? 0) - 1));
+      return { results: [], success: true, meta: { changes: 1 } };
     }
 
     if (normalized.startsWith('INSERT INTO state_counts')) {
       const [stateCode, pvcStatus] = args as [string, string];
       const key = `${stateCode}|${pvcStatus}`;
       this.states.set(key, (this.states.get(key) ?? 0) + 1);
-      return { results: [], success: true };
+      return { results: [], success: true, meta: { changes: 1 } };
+    }
+
+    if (
+      normalized.startsWith('UPDATE state_counts SET count = MAX(0, count - 1)')
+    ) {
+      const [stateCode, pvcStatus] = args as [string, string];
+      const key = `${stateCode}|${pvcStatus}`;
+      if (!this.states.has(key)) {
+        return { results: [], success: true, meta: { changes: 0 } };
+      }
+      this.states.set(key, Math.max(0, (this.states.get(key) ?? 0) - 1));
+      return { results: [], success: true, meta: { changes: 1 } };
     }
 
     if (normalized.startsWith('INSERT INTO ip_buckets')) {
       const [ipHash, dayBucket] = args as [string, string];
       const key = `${ipHash}|${dayBucket}`;
       this.ipBuckets.set(key, (this.ipBuckets.get(key) ?? 0) + 1);
-      return { results: [], success: true };
+      return { results: [], success: true, meta: { changes: 1 } };
+    }
+
+    if (normalized.startsWith('INSERT INTO vote_revisions')) {
+      const [voteId] = args as [string];
+      this.voteRevisions.set(voteId, { revision: 1, last_edit_day: null });
+      return { results: [], success: true, meta: { changes: 1 } };
+    }
+
+    if (normalized.startsWith('UPDATE vote_revisions')) {
+      const [todayBucket, voteId, expectedRevision, checkDay] = args as [
+        string,
+        string,
+        number,
+        string,
+      ];
+      const existing = this.voteRevisions.get(voteId);
+      if (
+        !existing ||
+        existing.revision !== expectedRevision ||
+        existing.last_edit_day === checkDay
+      ) {
+        return { results: [], success: true, meta: { changes: 0 } };
+      }
+      this.voteRevisions.set(voteId, {
+        revision: existing.revision + 1,
+        last_edit_day: todayBucket,
+      });
+      return { results: [], success: true, meta: { changes: 1 } };
     }
 
     throw new Error(`Unhandled SQL in FakeD1Database: ${normalized}`);
@@ -503,5 +579,249 @@ describe('NaijaPulse 2027 Worker API', () => {
     const invalidHtml = await invalid.text();
     expect(invalidHtml).toContain('/og/default.png');
     expect(invalidHtml).not.toContain('<script>alert');
+  });
+
+  it('swaps PVC status and candidate atomically on PUT /api/vote while locking state', async () => {
+    const initial = await app.request(
+      '/api/vote',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '102.89.8.1',
+        },
+        body: JSON.stringify({
+          pvcStatus: 'no',
+          candidateId: 'ndc',
+          stateCode: 'LA',
+        }),
+      },
+      env,
+    );
+    expect(initial.status).toBe(201);
+    const cookie1 = initial.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const updated = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookie1,
+        },
+        body: JSON.stringify({
+          pvcStatus: 'yes',
+          candidateId: 'apc',
+          stateCode: 'FCT', // must be ignored (state stays LA)
+        }),
+      },
+      env,
+    );
+    expect(updated.status).toBe(200);
+    const body = (await updated.json()) as VoteResponse;
+    expect(body.metrics.totalVotes).toBe(1);
+    expect(body.metrics.pvc).toEqual({
+      yes: 1,
+      no: 0,
+      notRegistered: 0,
+      dontCare: 0,
+    });
+    expect(body.recorded.stateCode).toBe('LA');
+    expect(body.recorded.lastEditedDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+
+    const ndc = body.metrics.candidates.find((c) => c.id === 'ndc');
+    const apc = body.metrics.candidates.find((c) => c.id === 'apc');
+    expect(ndc?.total).toBe(0);
+    expect(ndc?.pvcNo).toBe(0);
+    expect(apc?.total).toBe(1);
+    expect(apc?.pvcYes).toBe(1);
+
+    expect(body.metrics.states).toEqual([
+      {
+        code: 'LA',
+        name: 'Lagos',
+        total: 1,
+        pvcYes: 1,
+        pvcNo: 0,
+        pvcNotRegistered: 0,
+        pvcDontCare: 0,
+      },
+    ]);
+  });
+
+  it('blocks a second vote edit on the same UTC day with 429 EDIT_LIMIT_REACHED', async () => {
+    const initial = await app.request(
+      '/api/vote',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '102.89.8.2',
+        },
+        body: JSON.stringify({ pvcStatus: 'no', candidateId: 'adc' }),
+      },
+      env,
+    );
+    const cookie1 = initial.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const firstEdit = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookie1,
+        },
+        body: JSON.stringify({ pvcStatus: 'yes', candidateId: 'adc' }),
+      },
+      env,
+    );
+    expect(firstEdit.status).toBe(200);
+    const cookie2 = firstEdit.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const secondEdit = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookie2,
+        },
+        body: JSON.stringify({ pvcStatus: 'dont_care', candidateId: 'pdp' }),
+      },
+      env,
+    );
+    expect(secondEdit.status).toBe(429);
+    const err = await secondEdit.json();
+    expect(err.code).toBe('EDIT_LIMIT_REACHED');
+  });
+
+  it('rejects replaying an old cookie after a vote edit with 409 STALE_VOTE', async () => {
+    const initial = await app.request(
+      '/api/vote',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '102.89.8.3',
+        },
+        body: JSON.stringify({ pvcStatus: 'no', candidateId: 'lp' }),
+      },
+      env,
+    );
+    const staleCookie = initial.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const firstEdit = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: staleCookie,
+        },
+        body: JSON.stringify({ pvcStatus: 'yes', candidateId: 'sdp' }),
+      },
+      env,
+    );
+    expect(firstEdit.status).toBe(200);
+
+    const replay = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: staleCookie,
+        },
+        body: JSON.stringify({ pvcStatus: 'dont_care', candidateId: 'apc' }),
+      },
+      env,
+    );
+    expect(replay.status).toBe(409);
+    const err = await replay.json();
+    expect(err.code).toBe('STALE_VOTE');
+  });
+
+  it('does not burn the daily edit when submitting unchanged PVC and candidate on PUT /api/vote', async () => {
+    const initial = await app.request(
+      '/api/vote',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '102.89.8.4',
+        },
+        body: JSON.stringify({ pvcStatus: 'no', candidateId: 'aac' }),
+      },
+      env,
+    );
+    const cookie1 = initial.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const noopEdit = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookie1,
+        },
+        body: JSON.stringify({ pvcStatus: 'no', candidateId: 'aac' }),
+      },
+      env,
+    );
+    expect(noopEdit.status).toBe(200);
+    const noopBody = (await noopEdit.json()) as VoteResponse;
+    expect(noopBody.recorded.lastEditedDay).toBeNull();
+    const cookieAfterNoop = noopEdit.headers.get('Set-Cookie')!.split(';')[0]!;
+
+    const realEdit = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: cookieAfterNoop,
+        },
+        body: JSON.stringify({ pvcStatus: 'yes', candidateId: 'apm' }),
+      },
+      env,
+    );
+    expect(realEdit.status).toBe(200);
+    const realBody = (await realEdit.json()) as VoteResponse;
+    expect(realBody.metrics.totalVotes).toBe(1);
+    expect(realBody.metrics.pvc.yes).toBe(1);
+    expect(realBody.metrics.pvc.no).toBe(0);
+    expect(realBody.recorded.lastEditedDay).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+
+  it('rejects missing or tampered cookies on PUT /api/vote with 401 NO_VOTE_FOUND', async () => {
+    const missing = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pvcStatus: 'yes', candidateId: 'apc' }),
+      },
+      env,
+    );
+    expect(missing.status).toBe(401);
+    const missingErr = await missing.json();
+    expect(missingErr.code).toBe('NO_VOTE_FOUND');
+
+    const tampered = await app.request(
+      '/api/vote',
+      {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: 'naijapulse_voted=v2.abc123.1.yes.apc.LA._.1700000000.badsig',
+        },
+        body: JSON.stringify({ pvcStatus: 'no', candidateId: 'ndc' }),
+      },
+      env,
+    );
+    expect(tampered.status).toBe(401);
+    const tamperedErr = await tampered.json();
+    expect(tamperedErr.code).toBe('NO_VOTE_FOUND');
   });
 });

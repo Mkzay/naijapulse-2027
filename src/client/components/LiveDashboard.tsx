@@ -3,6 +3,7 @@ import {
   CheckCircle,
   MagnifyingGlass,
   MapPin,
+  PencilSimple,
   ShareNetwork,
   Trophy,
   WarningCircle,
@@ -22,6 +23,9 @@ interface LiveDashboardProps {
   loading: boolean;
   error: string | null;
   voteRecord: LocalVoteRecord | null;
+  canEditToday: boolean;
+  editNotice?: string | null;
+  onEditVote: () => void;
   onGoVote: () => void;
 }
 
@@ -41,6 +45,9 @@ export function LiveDashboard({
   loading,
   error,
   voteRecord,
+  canEditToday,
+  editNotice = null,
+  onEditVote,
   onGoVote,
 }: LiveDashboardProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
@@ -115,10 +122,26 @@ export function LiveDashboard({
               <span>Live · auto-updating</span>
             </span>
             {voteRecord && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F7F5] px-2.5 py-0.5 text-[11px] font-bold text-[#0C3324]">
-                <CheckCircle weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
-                <span>Your pulse is counted</span>
-              </span>
+              <>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F7F5] px-2.5 py-0.5 text-[11px] font-bold text-[#0C3324]">
+                  <CheckCircle weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
+                  <span>Your pulse is counted</span>
+                </span>
+                {canEditToday ? (
+                  <button
+                    type="button"
+                    onClick={onEditVote}
+                    className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-[#008751] underline decoration-[#008751]/35 underline-offset-4 transition-colors hover:text-[#005A35] whitespace-nowrap"
+                  >
+                    <PencilSimple weight="bold" className="h-3 w-3" />
+                    <span>Change vote</span>
+                  </button>
+                ) : (
+                  <span className="inline-flex items-center rounded-full bg-[#F4F7F5] px-2.5 py-0.5 text-[11px] font-semibold text-[#547264] whitespace-nowrap">
+                    Edited today
+                  </span>
+                )}
+              </>
             )}
           </div>
           <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#0C3324] sm:text-3xl">
@@ -145,6 +168,16 @@ export function LiveDashboard({
           </button>
         )}
       </div>
+
+      {editNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#008751]/30 bg-[#ECFDF3] px-4 py-3 text-sm font-bold text-[#005A35]"
+        >
+          <CheckCircle weight="fill" className="h-5 w-5 shrink-0 text-[#008751]" />
+          <span>{editNotice}</span>
+        </div>
+      )}
 
       {error && (
         <div
@@ -458,7 +491,11 @@ export function LiveDashboard({
         {/* DOM 4: Share Badge Card — proudly in Row 1 right on desktop, cleanly 4th on mobile */}
         {voteRecord && (
           <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
-            <ShareBadgeCard voteRecord={voteRecord} />
+            <ShareBadgeCard
+              voteRecord={voteRecord}
+              canEditToday={canEditToday}
+              onEditVote={onEditVote}
+            />
           </div>
         )}
       </div>

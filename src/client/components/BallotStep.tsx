@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle,
+  LockSimple,
   MagnifyingGlass,
   MapPin,
   Stamp,
@@ -21,6 +22,10 @@ interface BallotStepProps {
   pvcStatus: PvcStatus;
   submitting: boolean;
   submitError: string | null;
+  isEditing?: boolean;
+  initialCandidateId?: string | null;
+  lockedStateCode?: string | null;
+  onCancelEdit?: () => void;
   onChangePvc: () => void;
   onSubmit: (payload: {
     pvcStatus: PvcStatus;
@@ -63,14 +68,18 @@ export function BallotStep({
   pvcStatus,
   submitting,
   submitError,
+  isEditing = false,
+  initialCandidateId = null,
+  lockedStateCode = null,
+  onCancelEdit,
   onChangePvc,
   onSubmit,
 }: BallotStepProps) {
   const [query, setQuery] = useState('');
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(
-    null,
+    initialCandidateId ?? null,
   );
-  const [stateCode, setStateCode] = useState<string>('');
+  const [stateCode, setStateCode] = useState<string>(lockedStateCode ?? '');
 
   const filteredCandidates = useMemo(() => {
     const normalized = query.trim().toLowerCase();
@@ -89,14 +98,20 @@ export function BallotStep({
     () => CANDIDATES.find((c) => c.id === selectedCandidateId) ?? null,
     [selectedCandidateId],
   );
-  const selectedLocation = stateCode ? STATE_MAP.get(stateCode) ?? null : null;
+  const selectedLocation = isEditing
+    ? lockedStateCode
+      ? STATE_MAP.get(lockedStateCode) ?? null
+      : null
+    : stateCode
+      ? STATE_MAP.get(stateCode) ?? null
+      : null;
 
   const handleConfirm = () => {
     if (!selectedCandidateId || submitting) return;
     onSubmit({
       pvcStatus,
       candidateId: selectedCandidateId,
-      stateCode: stateCode || null,
+      stateCode: isEditing ? lockedStateCode : stateCode || null,
     });
   };
 
@@ -112,26 +127,47 @@ export function BallotStep({
           <span>Change PVC answer</span>
         </button>
 
-        <span
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold ${badge.bgClass} ${badge.textClass} ${badge.borderClass}`}
-        >
-          <CheckCircle weight="fill" className="h-4 w-4" />
-          <span>{badge.label}</span>
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold ${badge.bgClass} ${badge.textClass} ${badge.borderClass}`}
+          >
+            <CheckCircle weight="fill" className="h-4 w-4" />
+            <span>{badge.label}</span>
+          </span>
+          {isEditing && onCancelEdit && (
+            <button
+              type="button"
+              onClick={onCancelEdit}
+              className="inline-flex cursor-pointer items-center rounded-full border border-[#0C3324]/15 bg-white px-3.5 py-1.5 text-xs font-bold text-[#0C3324] transition-colors hover:bg-[#F4F7F5] whitespace-nowrap"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="mt-4 max-w-2xl">
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0C3324] sm:text-4xl">
-          Who are you voting for?
+          {isEditing ? 'Update your presidential pick' : 'Who are you voting for?'}
         </h1>
         <p className="mt-1.5 text-sm leading-relaxed text-[#426355] sm:text-base">
-          First tell us where you&apos;re voting from (optional), then pick from
-          all 18 official INEC 2027 tickets or Undecided.
+          {isEditing
+            ? 'Choose from all 18 official INEC 2027 tickets or Undecided.'
+            : "First tell us where you're voting from (optional), then pick from all 18 official INEC 2027 tickets or Undecided."}
         </p>
       </div>
 
-      {/* Location / State Picker — front & center BEFORE candidates */}
-      <div className="card-surface mt-5 rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5">
+      {/* Location / State Picker — hidden in edit mode (state stays locked) */}
+      {isEditing ? (
+        selectedLocation && (
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#0C3324]/12 bg-white px-3.5 py-2 text-xs font-bold text-[#0C3324]">
+            <MapPin weight="fill" className="h-4 w-4 text-[#008751]" />
+            <span>State locked: {selectedLocation.name}</span>
+            <LockSimple weight="bold" className="h-3.5 w-3.5 text-[#547264]" />
+          </div>
+        )
+      ) : (
+        <div className="card-surface mt-5 rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <label
             htmlFor="state-selector"
@@ -196,7 +232,8 @@ export function BallotStep({
             })}
           </div>
         </div>
-      </div>
+        </div>
+      )}
 
       {/* Sticky Candidate Search Bar */}
       <div className="sticky top-[98px] z-20 -mx-4 mt-4 bg-[#F8FAF8]/95 px-4 py-3 backdrop-blur-sm md:top-[70px] sm:mx-0 sm:px-0">
@@ -265,6 +302,7 @@ export function BallotStep({
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCandidates.map((candidate) => {
             const isSelected = selectedCandidateId === candidate.id;
+            const isCurrent = isEditing && initialCandidateId === candidate.id;
             return (
               <button
                 key={candidate.id}
@@ -295,16 +333,23 @@ export function BallotStep({
                     />
                   </div>
 
-                  <span
-                    className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
-                      isSelected
-                        ? 'border-[#008751] bg-[#008751] text-white'
-                        : 'border-[#0C3324]/20 bg-[#F8FAF8]'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {isSelected && <CheckCircle weight="fill" className="h-4 w-4" />}
-                  </span>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {isCurrent && (
+                      <span className="rounded-full bg-[#0C3324]/10 px-2 py-0.5 text-[10px] font-bold text-[#0C3324] whitespace-nowrap">
+                        Current
+                      </span>
+                    )}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
+                        isSelected
+                          ? 'border-[#008751] bg-[#008751] text-white'
+                          : 'border-[#0C3324]/20 bg-[#F8FAF8]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {isSelected && <CheckCircle weight="fill" className="h-4 w-4" />}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="mt-3">
@@ -368,7 +413,15 @@ export function BallotStep({
             }`}
           >
             <Stamp weight="fill" className="h-4 w-4" />
-            <span>{submitting ? 'Stamping...' : 'Stamp My Vote!'}</span>
+            <span>
+              {submitting
+                ? isEditing
+                  ? 'Updating...'
+                  : 'Stamping...'
+                : isEditing
+                  ? 'Update My Vote'
+                  : 'Stamp My Vote!'}
+            </span>
           </button>
         </div>
       </div>

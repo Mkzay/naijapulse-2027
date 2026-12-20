@@ -16,32 +16,28 @@ interface PvcStepProps {
   onViewResults: () => void;
 }
 
-interface PvcCardConfig {
+interface PvcOptionConfig {
   status: PvcStatus;
   title: string;
   pidgin: string;
   detail: string;
-  topBarClass: string;
-  hoverBorderClass: string;
+  hoverWashClass: string;
   badgeClass: string;
   iconBoxClass: string;
   iconColorClass: string;
-  ctaLabel: string;
   Icon: typeof CheckCircle;
 }
 
-const PVC_OPTIONS: readonly PvcCardConfig[] = [
+const PVC_OPTIONS: readonly PvcOptionConfig[] = [
   {
     status: 'yes',
     title: 'Yes, I have my PVC!',
     pidgin: 'I Get My PVC!',
     detail: 'Card ready in hand and set for January 16.',
-    topBarClass: 'bg-[#008751]',
-    hoverBorderClass: 'hover:border-[#008751]/55',
+    hoverWashClass: 'hover:bg-[#ECFDF3]/55 focus-visible:bg-[#ECFDF3]/55',
     badgeClass: 'bg-[#ECFDF3] text-[#005A35] border-[#008751]/20',
     iconBoxClass: 'bg-[#ECFDF3]',
     iconColorClass: 'text-[#008751]',
-    ctaLabel: 'Continue',
     Icon: CheckCircle,
   },
   {
@@ -49,12 +45,10 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     title: "I don't have my PVC yet",
     pidgin: 'No PVC Yet',
     detail: 'Registered or planning to collect it before January 16.',
-    topBarClass: 'bg-[#F59E0B]',
-    hoverBorderClass: 'hover:border-[#F59E0B]/65',
+    hoverWashClass: 'hover:bg-[#FFFBEB]/70 focus-visible:bg-[#FFFBEB]/70',
     badgeClass: 'bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]/30',
     iconBoxClass: 'bg-[#FFFBEB]',
     iconColorClass: 'text-[#D97706]',
-    ctaLabel: 'Continue',
     Icon: ClockCountdown,
   },
   {
@@ -62,12 +56,10 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     title: "I didn't do my PVC at all",
     pidgin: 'Never Did PVC',
     detail: "Didn't register at all — still having my say here.",
-    topBarClass: 'bg-[#6366F1]',
-    hoverBorderClass: 'hover:border-[#6366F1]/60',
+    hoverWashClass: 'hover:bg-[#EEF2FF]/65 focus-visible:bg-[#EEF2FF]/65',
     badgeClass: 'bg-[#EEF2FF] text-[#3730A3] border-[#6366F1]/25',
     iconBoxClass: 'bg-[#EEF2FF]',
     iconColorClass: 'text-[#4F46E5]',
-    ctaLabel: 'Continue',
     Icon: Prohibit,
   },
   {
@@ -75,12 +67,10 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     title: "I don't care about it at all",
     pidgin: 'I No Send',
     detail: 'Not really moved about elections, just here for the vibes.',
-    topBarClass: 'bg-[#0EA5E9]',
-    hoverBorderClass: 'hover:border-[#0EA5E9]/60',
+    hoverWashClass: 'hover:bg-[#F0F9FF]/70 focus-visible:bg-[#F0F9FF]/70',
     badgeClass: 'bg-[#F0F9FF] text-[#0369A1] border-[#0EA5E9]/25',
     iconBoxClass: 'bg-[#F0F9FF]',
     iconColorClass: 'text-[#0284C7]',
-    ctaLabel: 'Continue',
     Icon: HandWaving,
   },
 ];
@@ -117,41 +107,51 @@ export function PvcStep({
           </p>
         </div>
 
-        {/* Block B: 4 tactile horizontal PVC choice cards */}
-        <div className="flex flex-col gap-3 lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1">
-          {PVC_OPTIONS.map((option, index) => {
-            const Icon = option.Icon;
-            const liveCount =
-              option.status === 'yes'
-                ? pvcYes
-                : option.status === 'no'
-                  ? pvcNo
-                  : option.status === 'not_registered'
-                    ? pvcNotReg
-                    : pvcDc;
+        {/* Block B: Unified tactile ballot sheet */}
+        <motion.div
+          initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          className="card-surface overflow-hidden rounded-3xl border border-[#0C3324]/10 bg-white lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-[#0C3324]/8 bg-[#F8FAF8] px-4 py-3 text-xs font-bold text-[#426355] sm:px-5">
+            <span>Pick your PVC status to continue</span>
+            <span className="rounded-full border border-[#0C3324]/10 bg-white px-2.5 py-0.5 text-[#0C3324] whitespace-nowrap">
+              Step 1 of 2
+            </span>
+          </div>
 
-            return (
-              <motion.button
-                key={option.status}
-                type="button"
-                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                whileHover={prefersReduced ? undefined : { y: -2 }}
-                whileTap={prefersReduced ? undefined : { scale: 0.99 }}
-                transition={{
-                  duration: 0.28,
-                  delay: index * 0.04,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                onClick={() => onSelect(option.status)}
-                className={`group card-surface card-interactive relative flex min-h-[82px] w-full flex-col overflow-hidden rounded-2xl border border-[#0C3324]/10 bg-white text-left cursor-pointer ${option.hoverBorderClass}`}
-              >
-                <div className={`h-1.5 w-full ${option.topBarClass}`} aria-hidden="true" />
+          <div className="divide-y divide-[#0C3324]/8">
+            {PVC_OPTIONS.map((option, index) => {
+              const Icon = option.Icon;
+              const liveCount =
+                option.status === 'yes'
+                  ? pvcYes
+                  : option.status === 'no'
+                    ? pvcNo
+                    : option.status === 'not_registered'
+                      ? pvcNotReg
+                      : pvcDc;
 
-                <div className="flex flex-1 items-center justify-between gap-4 px-4 py-3.5 sm:px-5 sm:py-4">
+              return (
+                <motion.button
+                  key={option.status}
+                  type="button"
+                  initial={prefersReduced ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{
+                    duration: 0.24,
+                    delay: index * 0.04,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  onClick={() => onSelect(option.status)}
+                  className={`group relative flex min-h-[84px] w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008751]/45 sm:gap-4 sm:px-5 sm:py-4.5 ${
+                    prefersReduced ? '' : 'active:scale-[0.995]'
+                  } ${option.hoverWashClass}`}
+                >
                   <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
                     <div
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-12 sm:w-12 ${option.iconBoxClass}`}
+                      className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-200 group-hover:scale-105 ${option.iconBoxClass}`}
                     >
                       <Icon weight="fill" className={`h-6 w-6 sm:h-7 sm:w-7 ${option.iconColorClass}`} />
                     </div>
@@ -173,32 +173,34 @@ export function PvcStep({
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 flex-col items-end justify-center gap-1 pl-2">
-                    <div className="text-right text-xs font-bold text-[#0C3324]">
+                  <div className="flex shrink-0 items-center gap-2.5 pl-1 sm:gap-3.5 sm:pl-2">
+                    <div className="text-right text-xs font-bold text-[#0C3324] tabular-nums">
                       {loading ? (
                         <span className="inline-block h-4 w-12 animate-pulse rounded bg-[#F1F5F2]" />
                       ) : (
-                        <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                        <div className="flex flex-col items-end leading-tight">
                           <AnimatedNumber
                             value={liveCount}
                             className="font-display text-base font-extrabold sm:text-lg"
                           />
-                          <span className="hidden text-[#426355] sm:inline">
+                          <span className="text-[11px] font-semibold text-[#426355]">
                             ({pct(liveCount)}%)
                           </span>
-                        </span>
+                        </div>
                       )}
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#008751] transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                      <span className="hidden sm:inline">{option.ctaLabel}</span>
+                    <span
+                      aria-hidden="true"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#F4F7F5] text-[#0C3324] transition-all duration-200 group-hover:translate-x-0.5 group-hover:bg-[#008751] group-hover:text-white"
+                    >
                       <ArrowRight weight="bold" className="h-4 w-4" />
                     </span>
                   </div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
+                </motion.button>
+              );
+            })}
+          </div>
+        </motion.div>
 
         {/* Block C: Live PVC Pulse snapshot */}
         <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 lg:col-span-5 lg:col-start-1 lg:row-start-2">

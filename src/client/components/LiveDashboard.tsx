@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
   CheckCircle,
+  MagnifyingGlass,
   MapPin,
+  ShareNetwork,
   Trophy,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
 import type { CandidateMetric, LiveMetricsResponse } from '../../shared/types';
 import type { LocalVoteRecord } from '../hooks/useVoterState';
@@ -38,6 +41,7 @@ export function LiveDashboard({
   onGoVote,
 }: LiveDashboardProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
+  const [boardQuery, setBoardQuery] = useState('');
   const [showAllBallot, setShowAllBallot] = useState(false);
 
   const totalVotes = metrics?.totalVotes ?? 0;
@@ -56,7 +60,7 @@ export function LiveDashboard({
 
   const rankedCandidates = useMemo(() => {
     if (!metrics) return [];
-    return [...metrics.candidates]
+    const sorted = [...metrics.candidates]
       .map((candidate) => ({
         candidate,
         count: getCandidateCount(candidate, filter),
@@ -66,60 +70,77 @@ export function LiveDashboard({
           b.count - a.count ||
           a.candidate.partyAcronym.localeCompare(b.candidate.partyAcronym),
       );
-  }, [metrics, filter]);
+
+    const normalized = boardQuery.trim().toLowerCase();
+    if (!normalized) return sorted;
+    return sorted.filter(
+      ({ candidate }) =>
+        candidate.name.toLowerCase().includes(normalized) ||
+        candidate.runningMate.toLowerCase().includes(normalized) ||
+        candidate.partyAcronym.toLowerCase().includes(normalized) ||
+        candidate.partyName.toLowerCase().includes(normalized),
+    );
+  }, [metrics, filter, boardQuery]);
 
   const visibleCandidates = useMemo(() => {
-    if (showAllBallot) return rankedCandidates;
+    if (showAllBallot || boardQuery.trim()) return rankedCandidates;
     const withVotes = rankedCandidates.filter((item) => item.count > 0);
     if (withVotes.length >= 6) return withVotes;
     return rankedCandidates.slice(0, 6);
-  }, [rankedCandidates, showAllBallot]);
+  }, [rankedCandidates, showAllBallot, boardQuery]);
 
   const hiddenZeroCount = rankedCandidates.length - visibleCandidates.length;
 
+  const handleJumpToShare = () => {
+    document
+      .getElementById('share-badge')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-7 sm:px-6 sm:py-9">
-      {/* Header row */}
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
-            <span className="relative flex h-2 w-2" aria-hidden="true">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-65" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#008751]" />
+    <section className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 py-5 sm:px-6 sm:py-7">
+      {/* Compact Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-bold text-[#005A35]">
+              <span className="relative flex h-2 w-2" aria-hidden="true">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-65" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-[#008751]" />
+              </span>
+              <span>Live · auto-updating</span>
             </span>
-            <span>Live · auto-updating</span>
+            {voteRecord && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F4F7F5] px-2.5 py-0.5 text-[11px] font-bold text-[#0C3324]">
+                <CheckCircle weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
+                <span>Your pulse is counted</span>
+              </span>
+            )}
           </div>
-          <h1 className="font-display mt-3 text-3xl font-extrabold tracking-tight text-[#0C3324] sm:text-4xl">
+          <h1 className="font-display mt-2 text-2xl font-extrabold tracking-tight text-[#0C3324] sm:text-3xl">
             Nigeria 2027 Live Pulse
           </h1>
-          <p className="mt-1 text-sm text-[#426355] sm:text-base">
-            Real-time PVC check-ins and unofficial presidential picks across all
-            18 INEC parties.
-          </p>
         </div>
 
-        {!voteRecord && (
+        {voteRecord ? (
+          <button
+            type="button"
+            onClick={handleJumpToShare}
+            className="btn-stamp-primary inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#008751] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#007043] whitespace-nowrap cursor-pointer lg:hidden"
+          >
+            <ShareNetwork weight="bold" className="h-4 w-4" />
+            <span>Share Badge</span>
+          </button>
+        ) : (
           <button
             type="button"
             onClick={onGoVote}
-            className="btn-stamp-primary inline-flex items-center gap-1.5 rounded-full bg-[#008751] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#007043] whitespace-nowrap cursor-pointer"
+            className="btn-stamp-primary inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#008751] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#007043] sm:px-5 sm:py-2.5 sm:text-sm whitespace-nowrap cursor-pointer"
           >
             <span>Add Your Pulse</span>
           </button>
         )}
       </div>
-
-      {voteRecord && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#008751]/25 bg-[#ECFDF3] px-4 py-3 text-sm font-bold text-[#005A35]">
-          <span className="inline-flex items-center gap-2">
-            <CheckCircle weight="fill" className="h-5 w-5 text-[#008751]" />
-            <span>Your pulse is counted! Watch the live board update automatically.</span>
-          </span>
-          <span className="text-xs font-semibold text-[#426355]">
-            1 vote per browser keeps it fair
-          </span>
-        </div>
-      )}
 
       {error && (
         <div
@@ -131,177 +152,193 @@ export function LiveDashboard({
         </div>
       )}
 
-      {/* Hero Live PVC Meter */}
-      <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
+      {/* Unified 12-column responsive grid:
+          Mobile DOM order: Total Voters -> Presidential Pulse Board -> State Leaderboard -> Share Badge Card.
+          Desktop Row 1: Total Voters (7 cols) + Share Badge Card (5 cols) — balanced side-by-side!
+          Desktop Row 2: Presidential Pulse Board (8 cols) + State Leaderboard (4 cols) — zero empty void! */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        {/* DOM 1: Total Voters & Inline PVC Strip */}
+        <div
+          className={`card-surface flex flex-col justify-between rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5 lg:col-start-1 lg:row-start-1 ${
+            voteRecord ? 'lg:col-span-7' : 'lg:col-span-12'
+          }`}
+        >
           <div>
-            <p className="text-xs font-bold tracking-wide text-[#426355] uppercase">
-              Total People Who Voted
-            </p>
-            <div className="font-display mt-1 text-4xl font-extrabold text-[#0C3324] sm:text-5xl">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <div className="flex items-baseline gap-2.5">
+                <span className="font-display text-3xl font-extrabold text-[#0C3324] sm:text-4xl lg:text-5xl">
+                  {loading ? (
+                    <span className="inline-block h-10 w-24 animate-pulse rounded-lg bg-[#ECFDF3]" />
+                  ) : (
+                    <AnimatedNumber value={totalVotes} />
+                  )}
+                </span>
+                <span className="text-xs font-bold tracking-wide text-[#426355] uppercase sm:text-sm">
+                  Total People Who Voted
+                </span>
+              </div>
+
+              <span className="rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
+                {totalVotes > 0 ? `${pct(pvcYes, totalVotes)}%` : '0%'} have PVC
+              </span>
+            </div>
+
+            {/* Plain-English breakdown summary */}
+            <p className="mt-3 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-3.5 py-2.5 text-xs leading-relaxed text-[#0C3324] sm:text-sm">
               {loading ? (
-                <span className="inline-block h-11 w-28 animate-pulse rounded-xl bg-[#ECFDF3]" />
+                <span className="inline-block h-4 w-full max-w-lg animate-pulse rounded bg-[#ECFDF3]" />
+              ) : totalVotes > 0 ? (
+                <>
+                  Out of{' '}
+                  <strong className="font-extrabold">
+                    <AnimatedNumber value={totalVotes} />
+                  </strong>{' '}
+                  {totalVotes === 1 ? 'person who voted' : 'people who voted'}:{' '}
+                  <span className="inline-flex items-center gap-1 font-extrabold">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#008751]" />
+                    <AnimatedNumber value={pvcYes} />
+                  </span>{' '}
+                  have PVC ({pct(pvcYes, totalVotes)}%),{' '}
+                  <span className="inline-flex items-center gap-1 font-extrabold">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
+                    <AnimatedNumber value={pvcNo} />
+                  </span>{' '}
+                  don&apos;t have PVC ({pct(pvcNo, totalVotes)}%), and{' '}
+                  <span className="inline-flex items-center gap-1 font-extrabold">
+                    <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9]" />
+                    <AnimatedNumber value={pvcDontCare} />
+                  </span>{' '}
+                  don&apos;t care ({pct(pvcDontCare, totalVotes)}%).
+                </>
               ) : (
-                <AnimatedNumber value={totalVotes} />
+                <>
+                  <strong>0 people</strong> have voted so far — be the first to
+                  share your PVC status and pick!
+                </>
+              )}
+            </p>
+          </div>
+
+          <div className="mt-4">
+            {/* 3-segment proportional bar */}
+            <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
+              {totalVotes > 0 ? (
+                <>
+                  <div
+                    className="h-full bg-[#008751] transition-all duration-500"
+                    style={{ width: `${(pvcYes / totalVotes) * 100}%` }}
+                  />
+                  <div
+                    className="h-full bg-[#F59E0B] transition-all duration-500"
+                    style={{ width: `${(pvcNo / totalVotes) * 100}%` }}
+                  />
+                  <div
+                    className="h-full bg-[#0EA5E9] transition-all duration-500"
+                    style={{ width: `${(pvcDontCare / totalVotes) * 100}%` }}
+                  />
+                </>
+              ) : (
+                <div className="h-full w-full bg-[#ECFDF3]" />
               )}
             </div>
-          </div>
 
-          <p className="rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3.5 py-1.5 text-xs font-bold text-[#005A35]">
-            {totalVotes > 0 ? `${pct(pvcYes, totalVotes)}%` : '0%'} say they have
-            their PVC
-          </p>
-        </div>
-
-        {/* Plain-English breakdown summary */}
-        <div className="mt-4 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-4 py-3 text-sm leading-relaxed text-[#0C3324]">
-          {loading ? (
-            <span className="inline-block h-5 w-full max-w-xl animate-pulse rounded bg-[#ECFDF3]" />
-          ) : totalVotes > 0 ? (
-            <p>
-              Out of{' '}
-              <strong className="font-extrabold text-[#0C3324]">
-                <AnimatedNumber value={totalVotes} />
-              </strong>{' '}
-              {totalVotes === 1 ? 'person who voted' : 'people who voted'}:{' '}
-              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#008751]" />
-                <AnimatedNumber value={pvcYes} />
-              </span>{' '}
-              said they have their PVC ({pct(pvcYes, totalVotes)}%),{' '}
-              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
-                <AnimatedNumber value={pvcNo} />
-              </span>{' '}
-              said they don&apos;t have their PVC ({pct(pvcNo, totalVotes)}%), and{' '}
-              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
-                <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9]" />
-                <AnimatedNumber value={pvcDontCare} />
-              </span>{' '}
-              said they don&apos;t care ({pct(pvcDontCare, totalVotes)}%).
-            </p>
-          ) : (
-            <p>
-              <strong>0 people</strong> have voted so far — be the first to
-              share your PVC status and pick!
-            </p>
-          )}
-        </div>
-
-        {/* 3-segment proportional bar */}
-        <div className="mt-5 flex h-4 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
-          {totalVotes > 0 ? (
-            <>
-              <div
-                className="h-full bg-[#008751] transition-all duration-500"
-                style={{ width: `${(pvcYes / totalVotes) * 100}%` }}
-              />
-              <div
-                className="h-full bg-[#F59E0B] transition-all duration-500"
-                style={{ width: `${(pvcNo / totalVotes) * 100}%` }}
-              />
-              <div
-                className="h-full bg-[#0EA5E9] transition-all duration-500"
-                style={{ width: `${(pvcDontCare / totalVotes) * 100}%` }}
-              />
-            </>
-          ) : (
-            <div className="h-full w-full bg-[#ECFDF3]" />
-          )}
-        </div>
-
-        {/* 3 PVC stat tiles */}
-        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FAFDFB]">
-            <div className="h-1.5 w-full bg-[#008751]" aria-hidden="true" />
-            <div className="p-4">
-              <p className="text-xs font-bold text-[#005A35]">Have PVC</p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <AnimatedNumber
-                  value={pvcYes}
-                  className="font-display text-3xl font-extrabold text-[#0C3324]"
-                />
-                <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-xs font-bold text-[#005A35]">
-                  {pct(pvcYes, totalVotes)}%
-                </span>
+            {/* Always 3 columns even on phone so Presidential Pulse Board stays high above the fold */}
+            <div className="mt-3.5 grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FAFDFB]">
+                <div className="h-1 w-full bg-[#008751]" aria-hidden="true" />
+                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
+                  <p className="truncate text-[11px] font-bold text-[#005A35]">Have PVC</p>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <AnimatedNumber
+                      value={pvcYes}
+                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
+                    />
+                    <span className="text-[11px] font-bold text-[#008751]">
+                      {pct(pvcYes, totalVotes)}%
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
+                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
+                    <span className="hidden sm:inline">
+                      out of {totalVotes.toLocaleString('en-NG')}{' '}
+                      {totalVotes === 1 ? 'voter' : 'voters'}
+                    </span>
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-xs font-medium text-[#426355]">
-                out of {totalVotes.toLocaleString('en-NG')} total{' '}
-                {totalVotes === 1 ? 'voter' : 'voters'}
-              </p>
-            </div>
-          </div>
 
-          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FFFDF7]">
-            <div className="h-1.5 w-full bg-[#F59E0B]" aria-hidden="true" />
-            <div className="p-4">
-              <p className="text-xs font-bold text-[#92400E]">No PVC Yet</p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <AnimatedNumber
-                  value={pvcNo}
-                  className="font-display text-3xl font-extrabold text-[#0C3324]"
-                />
-                <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-xs font-bold text-[#92400E]">
-                  {pct(pvcNo, totalVotes)}%
-                </span>
+              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FFFDF7]">
+                <div className="h-1 w-full bg-[#F59E0B]" aria-hidden="true" />
+                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
+                  <p className="truncate text-[11px] font-bold text-[#92400E]">No PVC</p>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <AnimatedNumber
+                      value={pvcNo}
+                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
+                    />
+                    <span className="text-[11px] font-bold text-[#D97706]">
+                      {pct(pvcNo, totalVotes)}%
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
+                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
+                    <span className="hidden sm:inline">
+                      out of {totalVotes.toLocaleString('en-NG')}{' '}
+                      {totalVotes === 1 ? 'voter' : 'voters'}
+                    </span>
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-xs font-medium text-[#426355]">
-                out of {totalVotes.toLocaleString('en-NG')} total{' '}
-                {totalVotes === 1 ? 'voter' : 'voters'}
-              </p>
-            </div>
-          </div>
 
-          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#F7FCFF]">
-            <div className="h-1.5 w-full bg-[#0EA5E9]" aria-hidden="true" />
-            <div className="p-4">
-              <p className="text-xs font-bold text-[#0369A1]">Don&apos;t Care</p>
-              <div className="mt-1 flex items-baseline gap-2">
-                <AnimatedNumber
-                  value={pvcDontCare}
-                  className="font-display text-3xl font-extrabold text-[#0C3324]"
-                />
-                <span className="rounded-full bg-[#F0F9FF] px-2 py-0.5 text-xs font-bold text-[#0369A1]">
-                  {pct(pvcDontCare, totalVotes)}%
-                </span>
+              <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#F7FCFF]">
+                <div className="h-1 w-full bg-[#0EA5E9]" aria-hidden="true" />
+                <div className="px-2.5 py-2.5 sm:px-3.5 sm:py-3">
+                  <p className="truncate text-[11px] font-bold text-[#0369A1]">Don&apos;t Care</p>
+                  <div className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                    <AnimatedNumber
+                      value={pvcDontCare}
+                      className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl"
+                    />
+                    <span className="text-[11px] font-bold text-[#0284C7]">
+                      {pct(pvcDontCare, totalVotes)}%
+                    </span>
+                  </div>
+                  <p className="text-[10px] font-medium text-[#426355] sm:text-xs">
+                    <span className="sm:hidden">of {totalVotes.toLocaleString('en-NG')}</span>
+                    <span className="hidden sm:inline">
+                      out of {totalVotes.toLocaleString('en-NG')}{' '}
+                      {totalVotes === 1 ? 'voter' : 'voters'}
+                    </span>
+                  </p>
+                </div>
               </div>
-              <p className="mt-1 text-xs font-medium text-[#426355]">
-                out of {totalVotes.toLocaleString('en-NG')} total{' '}
-                {totalVotes === 1 ? 'voter' : 'voters'}
-              </p>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Shareable Badge Card for voters */}
-      {voteRecord && <ShareBadgeCard voteRecord={voteRecord} />}
-
-      {/* Main 2-column grid: Presidential Pulse Board + State Leaderboard */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Presidential Pulse Board */}
-        <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6 lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* DOM 2: Presidential Pulse Board — right after Total Voters on mobile, Row 2 left on desktop */}
+        <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-6 lg:col-span-8 lg:col-start-1 lg:row-start-2">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <h2 className="font-display text-2xl font-extrabold text-[#0C3324]">
+              <h2 className="font-display text-xl font-extrabold text-[#0C3324] sm:text-2xl">
                 Presidential Pulse Board
               </h2>
-              <p className="text-xs font-semibold text-[#3B5C4E]">
-                Compare PVC holders vs. everyone else ({filteredTotal.toLocaleString('en-NG')}{' '}
-                {filteredTotal === 1 ? 'vote' : 'votes'} in view)
+              <p className="text-xs font-semibold text-[#426355]">
+                {filteredTotal.toLocaleString('en-NG')}{' '}
+                {filteredTotal === 1 ? 'vote' : 'votes'} in this filter
               </p>
             </div>
 
             <div
-              className="flex flex-wrap rounded-full border border-[#0C3324]/15 bg-[#FCFAF4] p-1"
+              className="flex flex-wrap rounded-full border border-[#0C3324]/12 bg-[#F4F7F5] p-1"
               role="tablist"
               aria-label="Filter results by PVC status"
             >
               {(
                 [
-                  { id: 'all', label: 'All Voters' },
+                  { id: 'all', label: 'All' },
                   { id: 'pvc_yes', label: 'PVC Holders' },
-                  { id: 'non_pvc', label: "No PVC / Don't Care" },
+                  { id: 'non_pvc', label: 'No PVC / Vibes' },
                 ] as const
               ).map((tab) => {
                 const active = filter === tab.id;
@@ -312,10 +349,10 @@ export function LiveDashboard({
                     role="tab"
                     aria-selected={active}
                     onClick={() => setFilter(tab.id)}
-                    className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
+                    className={`rounded-full px-3 py-1 text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                       active
-                        ? 'bg-[#008751] text-white shadow-sm'
-                        : 'text-[#3B5C4E] hover:text-[#0C3324]'
+                        ? 'bg-[#008751] text-white shadow-xs'
+                        : 'text-[#426355] hover:text-[#0C3324]'
                     }`}
                   >
                     {tab.label}
@@ -325,8 +362,40 @@ export function LiveDashboard({
             </div>
           </div>
 
+          {/* Inline quick search on the results board */}
+          {!loading && filteredTotal > 0 && (
+            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-[#0C3324]/10 bg-[#F8FAF8] px-3 py-2">
+              <MagnifyingGlass
+                weight="bold"
+                className="h-4 w-4 shrink-0 text-[#426355]"
+                aria-hidden="true"
+              />
+              <label htmlFor="board-search" className="sr-only">
+                Find a candidate on the live board
+              </label>
+              <input
+                id="board-search"
+                type="search"
+                value={boardQuery}
+                onChange={(event) => setBoardQuery(event.target.value)}
+                placeholder="Find candidate or party..."
+                className="w-full min-w-0 bg-transparent text-xs font-medium text-[#0C3324] placeholder:text-[#5C7A6D] focus:outline-none sm:text-sm"
+              />
+              {boardQuery && (
+                <button
+                  type="button"
+                  onClick={() => setBoardQuery('')}
+                  aria-label="Clear board search"
+                  className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-white text-[#426355] hover:text-[#0C3324] cursor-pointer"
+                >
+                  <X weight="bold" className="h-3 w-3" />
+                </button>
+              )}
+            </div>
+          )}
+
           {loading ? (
-            <div className="mt-5 flex flex-col gap-3">
+            <div className="mt-4 flex flex-col gap-3">
               {[0, 1, 2, 3].map((row) => (
                 <div
                   key={row}
@@ -335,17 +404,30 @@ export function LiveDashboard({
               ))}
             </div>
           ) : filteredTotal === 0 ? (
-            <div className="mt-6 rounded-2xl border-2 border-dashed border-[#008751]/25 bg-[#FCFAF4] px-6 py-10 text-center">
+            <div className="mt-4 rounded-2xl border border-dashed border-[#0C3324]/20 bg-[#F6F9F7] px-6 py-10 text-center">
               <p className="font-display text-xl font-bold text-[#0C3324]">
                 No votes in this slice yet
               </p>
-              <p className="mt-1 text-sm text-[#3B5C4E]">
-                Switch back to &ldquo;All Voters&rdquo; or be the first to stamp
-                your pulse!
+              <p className="mt-1 text-sm text-[#426355]">
+                Switch back to &ldquo;All&rdquo; or be the first to stamp your
+                pulse!
               </p>
             </div>
+          ) : visibleCandidates.length === 0 ? (
+            <div className="mt-4 rounded-2xl border border-dashed border-[#0C3324]/20 bg-[#F6F9F7] px-6 py-8 text-center">
+              <p className="text-sm font-bold text-[#0C3324]">
+                No match for &ldquo;{boardQuery}&rdquo;
+              </p>
+              <button
+                type="button"
+                onClick={() => setBoardQuery('')}
+                className="mt-2 text-xs font-bold text-[#008751] underline underline-offset-4 cursor-pointer"
+              >
+                Reset search
+              </button>
+            </div>
           ) : (
-            <div className="mt-5 flex flex-col gap-3">
+            <div className="mt-4 flex flex-col gap-2.5">
               {visibleCandidates.map(({ candidate, count }, idx) => {
                 const share = filteredTotal > 0 ? (count / filteredTotal) * 100 : 0;
                 const isMine = voteRecord?.candidateId === candidate.id;
@@ -353,19 +435,19 @@ export function LiveDashboard({
                 return (
                   <div
                     key={candidate.id}
-                    className={`rounded-xl border p-3.5 transition-colors ${
+                    className={`rounded-xl border p-3 transition-colors sm:p-3.5 ${
                       isMine
-                        ? 'border-[#008751] bg-[#E8F8F0]/55'
-                        : 'border-[#0C3324]/10 bg-[#FCFAF4]/70'
+                        ? 'border-[#008751]/60 bg-[#ECFDF3]/70'
+                        : 'border-[#0C3324]/8 bg-[#F8FAF8]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex min-w-0 items-center gap-2.5">
                         <span
                           className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
-                            idx === 0 && count > 0
-                              ? 'bg-[#F5B700] text-[#0C3324]'
-                              : 'bg-white text-[#3B5C4E] border border-[#0C3324]/15'
+                            idx === 0 && count > 0 && !boardQuery.trim()
+                              ? 'bg-[#F59E0B] text-white'
+                              : 'border border-[#0C3324]/15 bg-white text-[#426355]'
                           }`}
                         >
                           {idx + 1}
@@ -395,7 +477,7 @@ export function LiveDashboard({
                               </span>
                             )}
                           </div>
-                          <p className="truncate text-[11px] font-medium text-[#3B5C4E]">
+                          <p className="truncate text-[11px] font-medium text-[#426355]">
                             {candidate.isUndecided
                               ? candidate.partyName
                               : `VP: ${candidate.runningMate}`}
@@ -404,17 +486,17 @@ export function LiveDashboard({
                       </div>
 
                       <div className="shrink-0 text-right">
-                        <p className="font-display text-lg font-extrabold text-[#0C3324]">
+                        <p className="font-display text-base font-extrabold text-[#0C3324] sm:text-lg">
                           {share.toFixed(1)}%
                         </p>
-                        <p className="text-[11px] font-semibold text-[#3B5C4E]">
+                        <p className="text-[11px] font-semibold text-[#426355]">
                           <AnimatedNumber value={count} />{' '}
                           {count === 1 ? 'vote' : 'votes'}
                         </p>
                       </div>
                     </div>
 
-                    <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-white">
+                    <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-white">
                       <div
                         className="h-full rounded-full transition-all duration-500"
                         style={{
@@ -429,7 +511,7 @@ export function LiveDashboard({
             </div>
           )}
 
-          {rankedCandidates.length > 6 && (
+          {!boardQuery.trim() && rankedCandidates.length > 6 && (
             <button
               type="button"
               onClick={() => setShowAllBallot((prev) => !prev)}
@@ -447,14 +529,14 @@ export function LiveDashboard({
           </p>
         </div>
 
-        {/* State & Diaspora Leaderboard */}
-        <div className="card-surface flex flex-col rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6 lg:col-span-4">
+        {/* DOM 3: State Leaderboard — Row 2 right on desktop, directly below poll on mobile */}
+        <div className="card-surface flex flex-col rounded-2xl border border-[#0C3324]/10 bg-white p-5 lg:col-span-4 lg:col-start-9 lg:row-start-2 lg:self-start">
           <div className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706]">
               <Trophy weight="fill" className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="font-display text-xl font-extrabold text-[#0C3324]">
+              <h2 className="font-display text-lg font-extrabold text-[#0C3324]">
                 State Leaderboard
               </h2>
               <p className="text-xs font-semibold text-[#426355]">
@@ -464,30 +546,30 @@ export function LiveDashboard({
           </div>
 
           {!metrics || metrics.states.length === 0 ? (
-            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#0C3324]/20 bg-[#F6F9F7] p-6 text-center">
-              <MapPin weight="fill" className="h-8 w-8 text-[#008751]" />
-              <p className="mt-2 text-sm font-bold text-[#0C3324]">
+            <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-[#0C3324]/20 bg-[#F6F9F7] p-6 text-center">
+              <MapPin weight="fill" className="h-7 w-7 text-[#008751]" />
+              <p className="mt-1.5 text-sm font-bold text-[#0C3324]">
                 No state check-ins yet
               </p>
-              <p className="mt-1 text-xs text-[#426355]">
-                Pick your state or Diaspora when voting to put it on the board!
+              <p className="mt-0.5 text-xs text-[#426355]">
+                Pick your state when voting to put it on the board!
               </p>
             </div>
           ) : (
-            <div className="mt-4 flex flex-col gap-2.5">
+            <div className="mt-4 flex flex-col gap-2">
               {metrics.states.slice(0, 10).map((state, idx) => {
                 const pvcReadyPct = pct(state.pvcYes, state.total);
                 return (
                   <div
                     key={state.code}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-3 py-2"
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 items-center gap-2">
                       <span
                         className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-extrabold ${
                           idx === 0
-                            ? 'bg-[#F5B700] text-[#0C3324]'
-                            : 'bg-[#F2F6F3] text-[#3B5C4E]'
+                            ? 'bg-[#F59E0B] text-white'
+                            : 'border border-[#0C3324]/15 bg-white text-[#426355]'
                         }`}
                       >
                         {idx + 1}
@@ -496,14 +578,14 @@ export function LiveDashboard({
                         <p className="truncate text-sm font-bold text-[#0C3324]">
                           {state.name}
                         </p>
-                        <p className="text-[11px] font-semibold text-[#3B5C4E]">
+                        <p className="text-[11px] font-semibold text-[#426355]">
                           <AnimatedNumber value={state.total} />{' '}
-                          {state.total === 1 ? 'check-in' : 'check-ins'}
+                          {state.total === 1 ? 'vote' : 'votes'}
                         </p>
                       </div>
                     </div>
 
-                    <span className="shrink-0 rounded-full bg-[#E8F8F0] px-2.5 py-1 text-[11px] font-bold text-[#005A35] whitespace-nowrap">
+                    <span className="shrink-0 rounded-full bg-[#ECFDF3] px-2.5 py-0.5 text-[11px] font-bold text-[#005A35] whitespace-nowrap">
                       {pvcReadyPct}% PVC
                     </span>
                   </div>
@@ -512,6 +594,13 @@ export function LiveDashboard({
             </div>
           )}
         </div>
+
+        {/* DOM 4: Share Badge Card — proudly in Row 1 right on desktop, cleanly 4th on mobile */}
+        {voteRecord && (
+          <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
+            <ShareBadgeCard voteRecord={voteRecord} />
+          </div>
+        )}
       </div>
     </section>
   );

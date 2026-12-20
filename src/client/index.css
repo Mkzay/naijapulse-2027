@@ -30,7 +30,12 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
-    overflow-x: hidden;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: #dcfce7;
+    color: #0c3324;
   }
 
   h1,
@@ -39,6 +44,10 @@
   .font-display {
     font-family: var(--font-display);
   }
+}
+
+.pb-safe {
+  padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
 }
 
 /* Crisp bright Nigerian Ankara/Adire top ribbon: Emerald, White, Sun Gold */

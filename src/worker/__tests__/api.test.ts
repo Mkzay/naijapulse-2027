@@ -418,4 +418,43 @@ describe('NaijaPulse 2027 Worker API', () => {
     const errBody = await blocked.json();
     expect(errBody.code).toBe('RATE_LIMITED');
   });
+
+  it('serves personalized OG, X, and Snapchat preview cards on GET /s without leaking candidate pick by default', async () => {
+    const res = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=yes&state=LA',
+      {},
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(res.headers.get('Content-Type')).toContain('text/html');
+    const html = await res.text();
+    expect(html).toContain('/og/pvc-yes.png');
+    expect(html).toContain('PVC Ready!');
+    expect(html).toContain('Repping Lagos');
+    expect(html).toContain('summary_large_image');
+    expect(html).toContain('snapchat:sticker');
+    expect(html).not.toContain('Picked ');
+  });
+
+  it('includes candidate pick only when explicitly passed and safely escapes/ignores invalid params on GET /s', async () => {
+    const withPick = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=no&pick=ndc',
+      {},
+      env,
+    );
+    expect(withPick.status).toBe(200);
+    const withPickHtml = await withPick.text();
+    expect(withPickHtml).toContain('/og/pvc-no.png');
+    expect(withPickHtml).toContain('Peter Gregory Obi (NDC)');
+
+    const invalid = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=%3Cscript%3E&state=BAD&pick=BAD',
+      {},
+      env,
+    );
+    expect(invalid.status).toBe(200);
+    const invalidHtml = await invalid.text();
+    expect(invalidHtml).toContain('/og/default.png');
+    expect(invalidHtml).not.toContain('<script>alert');
+  });
 });

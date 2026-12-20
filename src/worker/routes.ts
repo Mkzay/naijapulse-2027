@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
-import { isValidCandidateId } from '../shared/candidates';
-import { isValidStateCode } from '../shared/states';
+import { CANDIDATE_MAP, isValidCandidateId } from '../shared/candidates';
+import { STATE_MAP, isValidStateCode } from '../shared/states';
 import {
   isValidPvcStatus,
   type ErrorResponse,
@@ -62,11 +62,125 @@ function scheduleBackground(
   }
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function createApp(): Hono<{ Bindings: WorkerEnv }> {
   const app = new Hono<{ Bindings: WorkerEnv }>();
 
   app.get('/api/health', (c) => {
     return c.json({ ok: true, service: 'naijapulse-2027' });
+  });
+
+  app.get('/s', async (c) => {
+    const rawPvc = c.req.query('pvc');
+    const rawState = c.req.query('state');
+    const rawPick = c.req.query('pick');
+
+    const pvc = isValidPvcStatus(rawPvc) ? rawPvc : null;
+    const state = isValidStateCode(rawState) ? STATE_MAP.get(rawState) ?? null : null;
+    const pick = isValidCandidateId(rawPick) ? CANDIDATE_MAP.get(rawPick) ?? null : null;
+
+    let totalVotes = 0;
+    try {
+      const metrics = await readLiveMetrics(c.env.DB);
+      totalVotes = metrics.totalVotes;
+    } catch {
+      totalVotes = 0;
+    }
+
+    let title = 'NaijaPulse 2027 — Do You Have Your PVC?';
+    let imagePath = '/og/default.png';
+    if (pvc === 'yes') {
+      title = 'PVC Ready! I Checked In on NaijaPulse 2027';
+      imagePath = '/og/pvc-yes.png';
+    } else if (pvc === 'no') {
+      title = 'No PVC Yet — I Checked In on NaijaPulse 2027';
+      imagePath = '/og/pvc-no.png';
+    } else if (pvc === 'dont_care') {
+      title = 'Just Vibing — I Checked In on NaijaPulse 2027';
+      imagePath = '/og/pvc-vibes.png';
+    }
+
+    const parts: string[] = [];
+    if (state) parts.push(`Repping ${state.name}`);
+    if (pick) {
+      parts.push(
+        pick.isUndecided
+          ? 'Picked Undecided / None'
+          : `Picked ${pick.name} (${pick.partyAcronym})`,
+      );
+    }
+    if (totalVotes > 0) {
+      parts.push(
+        `Join ${totalVotes.toLocaleString('en-NG')} ${totalVotes === 1 ? 'Nigerian' : 'Nigerians'} on the live Jan 16, 2027 election pulse!`,
+      );
+    } else {
+      parts.push(
+        "Check in your PVC status and see Nigeria's live Jan 16, 2027 presidential pulse across all 18 INEC parties!",
+      );
+    }
+    const description = parts.join(' • ');
+
+    const url = new URL(c.req.url);
+    const shareUrl = `${url.origin}${url.pathname}${url.search}`;
+    const imageUrl = `${url.origin}${imagePath}`;
+    const stickerUrl = `${url.origin}/og/sticker.png`;
+
+    const safeTitle = escapeHtml(title);
+    const safeDesc = escapeHtml(description);
+    const safeShareUrl = escapeHtml(shareUrl);
+    const safeImageUrl = escapeHtml(imageUrl);
+    const safeStickerUrl = escapeHtml(stickerUrl);
+
+    const html = `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle}</title>
+    <meta name="description" content="${safeDesc}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NaijaPulse 2027" />
+    <meta property="og:url" content="${safeShareUrl}" />
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDesc}" />
+    <meta property="og:image" content="${safeImageUrl}" />
+    <meta property="og:image:secure_url" content="${safeImageUrl}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${safeTitle}" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDesc}" />
+    <meta name="twitter:image" content="${safeImageUrl}" />
+    <meta property="snapchat:sticker" content="${safeStickerUrl}" />
+    <meta http-equiv="refresh" content="0;url=/" />
+    <style>
+      body { font-family: system-ui, -apple-system, sans-serif; background: #f8faf8; color: #0c3324; display: flex; min-height: 100vh; align-items: center; justify-content: center; margin: 0; padding: 24px; text-align: center; }
+      a { display: inline-block; margin-top: 14px; background: #008751; color: #fff; text-decoration: none; font-weight: 700; padding: 12px 24px; border-radius: 999px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>${safeTitle}</h1>
+      <p>${safeDesc}</p>
+      <a href="/">Open NaijaPulse 2027</a>
+    </main>
+    <script>window.location.replace("/");</script>
+  </body>
+</html>`;
+
+    return c.html(html, 200, {
+      'Cache-Control': 'public, max-age=60',
+    });
   });
 
   app.get('/api/metrics', async (c) => {

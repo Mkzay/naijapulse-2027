@@ -6,6 +6,7 @@ import {
   MapPin,
   Stamp,
   WarningCircle,
+  X,
 } from '@phosphor-icons/react';
 import { CANDIDATES } from '../../shared/candidates';
 import {
@@ -82,6 +83,7 @@ export function BallotStep({
     () => CANDIDATES.find((c) => c.id === selectedCandidateId) ?? null,
     [selectedCandidateId],
   );
+  const selectedLocation = stateCode ? STATE_MAP.get(stateCode) ?? null : null;
 
   const handleConfirm = () => {
     if (!selectedCandidateId || submitting) return;
@@ -93,12 +95,12 @@ export function BallotStep({
   };
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 pb-32 sm:px-6 sm:py-8 sm:pb-28">
+    <section className="mx-auto w-full max-w-6xl px-4 py-5 pb-32 sm:px-6 sm:py-7 sm:pb-28">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onChangePvc}
-          className="inline-flex items-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#0C3324] transition-colors hover:bg-[#E8F8F0] cursor-pointer whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3.5 py-1.5 text-sm font-semibold text-[#0C3324] transition-colors hover:bg-[#ECFDF3] cursor-pointer whitespace-nowrap"
         >
           <ArrowLeft weight="bold" className="h-4 w-4" />
           <span>Change PVC answer</span>
@@ -108,58 +110,141 @@ export function BallotStep({
           className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-bold ${badge.bgClass} ${badge.textClass} ${badge.borderClass}`}
         >
           <CheckCircle weight="fill" className="h-4 w-4" />
-          <span>Your check-in: {badge.label}</span>
+          <span>{badge.label}</span>
         </span>
       </div>
 
-      <div className="mt-5 max-w-2xl">
+      <div className="mt-4 max-w-2xl">
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#0C3324] sm:text-4xl">
           Who are you voting for?
         </h1>
-        <p className="mt-2 text-sm leading-relaxed text-[#3B5C4E] sm:text-base">
-          All 18 official INEC 2027 presidential tickets listed alphabetically
-          by party, plus an Undecided / None option. Pick one to stamp your pulse!
+        <p className="mt-1.5 text-sm leading-relaxed text-[#426355] sm:text-base">
+          First tell us where you&apos;re voting from (optional), then pick from
+          all 18 official INEC 2027 tickets or Undecided.
         </p>
       </div>
 
-      {/* Search bar with explicit label */}
-      <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div className="w-full max-w-md">
+      {/* Location / State Picker — front & center BEFORE candidates */}
+      <div className="card-surface mt-5 rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <label
-            htmlFor="candidate-search"
-            className="block text-xs font-bold text-[#0C3324]"
+            htmlFor="state-selector"
+            className="flex items-center gap-1.5 text-sm font-bold text-[#0C3324]"
           >
-            Search candidate, running mate, or party
+            <MapPin weight="fill" className="h-4 w-4 text-[#008751]" />
+            <span>Where are you voting from?</span>
+            <span className="rounded-full bg-[#F4F7F5] px-2 py-0.5 text-[11px] font-semibold text-[#426355]">
+              Optional
+            </span>
           </label>
-          <div className="relative mt-1.5">
-            <MagnifyingGlass
-              weight="bold"
-              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3B5C4E]"
-            />
-            <input
-              id="candidate-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Try Obi, Tinubu, Atiku, Makinde, Sowore..."
-              className="w-full rounded-xl border-2 border-[#0C3324]/15 bg-white py-2.5 pl-10 pr-4 text-sm font-medium text-[#0C3324] placeholder:text-[#5C7A6D] focus:border-[#008751] focus:outline-none focus:ring-4 focus:ring-[#008751]/15"
-            />
-          </div>
+
+          {selectedLocation && (
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
+              <span>Repping {selectedLocation.name}</span>
+              <button
+                type="button"
+                onClick={() => setStateCode('')}
+                className="inline-flex items-center rounded-full p-0.5 hover:bg-[#008751]/15 cursor-pointer"
+                aria-label="Clear selected location"
+              >
+                <X weight="bold" className="h-3 w-3" />
+              </button>
+            </div>
+          )}
         </div>
 
-        <p className="text-xs font-semibold text-[#3B5C4E]">
-          Showing <strong className="text-[#0C3324]">{filteredCandidates.length}</strong>{' '}
-          of {CANDIDATES.length} ballot options
-        </p>
+        <div className="mt-3 flex flex-col gap-3 md:flex-row md:items-center">
+          <select
+            id="state-selector"
+            value={stateCode}
+            onChange={(event) => setStateCode(event.target.value)}
+            className="w-full shrink-0 rounded-xl border border-[#0C3324]/15 bg-[#F8FAF8] px-3.5 py-2.5 text-sm font-semibold text-[#0C3324] focus:border-[#008751] focus:bg-white focus:outline-none focus:ring-4 focus:ring-[#008751]/12 md:w-64"
+          >
+            <option value="">All 36 states &amp; Diaspora...</option>
+            {NIGERIAN_LOCATIONS.map((loc) => (
+              <option key={loc.code} value={loc.code}>
+                {loc.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="flex flex-wrap gap-1.5">
+            {POPULAR_LOCATION_CODES.map((code) => {
+              const loc = STATE_MAP.get(code);
+              if (!loc) return null;
+              const active = stateCode === code;
+              return (
+                <button
+                  key={code}
+                  type="button"
+                  onClick={() => setStateCode(active ? '' : code)}
+                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
+                    active
+                      ? 'border-[#008751] bg-[#008751] text-white'
+                      : 'border-[#0C3324]/12 bg-white text-[#0C3324] hover:border-[#008751]/50 hover:bg-[#ECFDF3]'
+                  }`}
+                >
+                  {loc.name}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </div>
+
+      {/* Sticky Candidate Search Bar */}
+      <div className="sticky top-[98px] z-20 -mx-4 mt-4 bg-[#F8FAF8]/95 px-4 py-3 backdrop-blur-sm md:top-[70px] sm:mx-0 sm:px-0">
+        <div className="card-surface flex items-center gap-2.5 rounded-2xl border border-[#0C3324]/10 bg-white px-3 py-2">
+          <MagnifyingGlass
+            weight="bold"
+            className="ml-1 h-4 w-4 shrink-0 text-[#008751]"
+            aria-hidden="true"
+          />
+          <label htmlFor="candidate-search" className="sr-only">
+            Search candidate, running mate, or party
+          </label>
+          <input
+            id="candidate-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search candidate, VP, or party (Obi, Tinubu, Atiku, APC...)"
+            className="w-full min-w-0 bg-transparent py-1 text-sm font-medium text-[#0C3324] placeholder:text-[#5C7A6D] focus:outline-none"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F4F7F5] text-[#426355] hover:bg-[#ECFDF3] hover:text-[#0C3324] cursor-pointer"
+            >
+              <X weight="bold" className="h-3.5 w-3.5" />
+            </button>
+          )}
+          <span className="shrink-0 rounded-full bg-[#F4F7F5] px-2.5 py-1 text-xs font-bold text-[#426355] whitespace-nowrap">
+            {filteredCandidates.length}/{CANDIDATES.length}
+          </span>
+        </div>
+      </div>
+
+      {/* Inline submission error */}
+      {submitError && (
+        <div
+          role="alert"
+          className="mt-3 flex items-center gap-2.5 rounded-xl border border-[#F25C3B]/45 bg-[#FFEDE8] px-4 py-3 text-sm font-bold text-[#8C2410]"
+        >
+          <WarningCircle weight="fill" className="h-5 w-5 shrink-0 text-[#D94322]" />
+          <span>{submitError}</span>
+        </div>
+      )}
 
       {/* Equal-weight ballot grid */}
       {filteredCandidates.length === 0 ? (
-        <div className="mt-6 rounded-2xl border-2 border-dashed border-[#008751]/30 bg-white p-10 text-center">
+        <div className="mt-4 rounded-2xl border border-dashed border-[#008751]/35 bg-white p-10 text-center">
           <p className="font-display text-xl font-bold text-[#0C3324]">
             No candidate matched &ldquo;{query}&rdquo;
           </p>
-          <p className="mt-1 text-sm text-[#3B5C4E]">
+          <p className="mt-1 text-sm text-[#426355]">
             Check the spelling or clear search to see all 18 INEC candidates.
           </p>
           <button
@@ -171,7 +256,7 @@ export function BallotStep({
           </button>
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filteredCandidates.map((candidate) => {
             const isSelected = selectedCandidateId === candidate.id;
             return (
@@ -208,7 +293,7 @@ export function BallotStep({
                     className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors ${
                       isSelected
                         ? 'border-[#008751] bg-[#008751] text-white'
-                        : 'border-[#0C3324]/20 bg-[#FCFAF4]'
+                        : 'border-[#0C3324]/20 bg-[#F8FAF8]'
                     }`}
                     aria-hidden="true"
                   >
@@ -220,7 +305,7 @@ export function BallotStep({
                   <h2 className="font-display text-lg font-extrabold leading-snug text-[#0C3324]">
                     {candidate.name}
                   </h2>
-                  <p className="mt-0.5 text-xs font-semibold text-[#3B5C4E]">
+                  <p className="mt-0.5 text-xs font-semibold text-[#426355]">
                     {candidate.isUndecided
                       ? candidate.runningMate
                       : `VP: ${candidate.runningMate}`}
@@ -235,73 +320,8 @@ export function BallotStep({
         </div>
       )}
 
-      {/* Optional State / Diaspora picker */}
-      <div className="card-surface mt-7 rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-md flex-1">
-            <label
-              htmlFor="state-selector"
-              className="flex items-center gap-1.5 text-sm font-bold text-[#0C3324]"
-            >
-              <MapPin weight="fill" className="h-4 w-4 text-[#008751]" />
-              <span>Where you dey rep? (Optional)</span>
-            </label>
-            <p className="mt-0.5 text-xs text-[#3B5C4E]">
-              Adds your state to the fun State &amp; Diaspora leaderboard. Skip if
-              you prefer.
-            </p>
-            <select
-              id="state-selector"
-              value={stateCode}
-              onChange={(event) => setStateCode(event.target.value)}
-              className="mt-2.5 w-full rounded-xl border-2 border-[#0C3324]/15 bg-white px-3.5 py-2.5 text-sm font-semibold text-[#0C3324] focus:border-[#008751] focus:outline-none focus:ring-4 focus:ring-[#008751]/15"
-            >
-              <option value="">Skip — keep my location private</option>
-              {NIGERIAN_LOCATIONS.map((loc) => (
-                <option key={loc.code} value={loc.code}>
-                  {loc.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {POPULAR_LOCATION_CODES.map((code) => {
-              const loc = STATE_MAP.get(code);
-              if (!loc) return null;
-              const active = stateCode === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  onClick={() => setStateCode(active ? '' : code)}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'border-[#008751] bg-[#008751] text-white'
-                      : 'border-[#0C3324]/15 bg-white text-[#0C3324] hover:border-[#008751]/60 hover:bg-[#E8F8F0]'
-                  }`}
-                >
-                  {loc.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      {/* Inline submission error */}
-      {submitError && (
-        <div
-          role="alert"
-          className="mt-4 flex items-center gap-2.5 rounded-xl border-2 border-[#F25C3B] bg-[#FFEDE8] px-4 py-3 text-sm font-bold text-[#8C2410]"
-        >
-          <WarningCircle weight="fill" className="h-5 w-5 shrink-0 text-[#D94322]" />
-          <span>{submitError}</span>
-        </div>
-      )}
-
       {/* Sticky action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#008751]/20 bg-white/95 px-4 py-3.5 shadow-[0_-6px_24px_rgba(12,51,36,0.08)] backdrop-blur-sm">
+      <div className="pb-safe fixed inset-x-0 bottom-0 z-30 border-t border-[#0C3324]/10 bg-white/95 px-4 pt-3 shadow-[0_-6px_24px_rgba(12,51,36,0.06)] backdrop-blur-sm">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div className="min-w-0">
             {selectedCandidate ? (
@@ -313,16 +333,20 @@ export function BallotStep({
                   badgeColor={selectedCandidate.badgeColor}
                   size="sm"
                 />
-                <p className="truncate text-sm font-bold text-[#0C3324]">
-                  Ready:{' '}
-                  <span className="text-[#008751]">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-bold text-[#0C3324]">
                     {selectedCandidate.name}
-                  </span>
-                </p>
+                  </p>
+                  {selectedLocation && (
+                    <p className="truncate text-[11px] font-semibold text-[#008751]">
+                      From {selectedLocation.name}
+                    </p>
+                  )}
+                </div>
               </div>
             ) : (
-              <p className="text-sm font-semibold text-[#3B5C4E]">
-                Tap a candidate card above to stamp your vote
+              <p className="text-sm font-semibold text-[#426355]">
+                Tap a candidate to stamp your vote
               </p>
             )}
           </div>
@@ -331,7 +355,7 @@ export function BallotStep({
             type="button"
             disabled={!selectedCandidateId || submitting}
             onClick={handleConfirm}
-            className={`inline-flex shrink-0 items-center gap-2 rounded-full px-6 py-3 text-sm font-extrabold text-white transition-all whitespace-nowrap cursor-pointer ${
+            className={`inline-flex shrink-0 items-center gap-2 rounded-full px-5 py-3 text-sm font-extrabold text-white transition-all whitespace-nowrap cursor-pointer sm:px-6 ${
               selectedCandidateId && !submitting
                 ? 'btn-stamp-primary bg-[#008751] hover:bg-[#007043]'
                 : 'cursor-not-allowed bg-[#9BB4A9]'

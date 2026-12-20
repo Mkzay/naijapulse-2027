@@ -4,6 +4,7 @@ import {
   Copy,
   DownloadSimple,
   ShieldCheck,
+  SnapchatLogo,
   WhatsappLogo,
   XLogo,
 } from '@phosphor-icons/react';
@@ -195,6 +196,14 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
   const currentUrl =
     typeof window !== 'undefined' ? window.location.origin : '';
 
+  const shareUrl = (() => {
+    if (!currentUrl) return '';
+    const params = new URLSearchParams({ pvc: voteRecord.pvcStatus });
+    if (voteRecord.stateCode) params.set('state', voteRecord.stateCode);
+    if (showCandidate) params.set('pick', voteRecord.candidateId);
+    return `${currentUrl}/s?${params.toString()}`;
+  })();
+
   const handleDownload = useCallback(async () => {
     setDownloading(true);
     try {
@@ -222,134 +231,138 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
 
   const handleCopyLink = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(currentUrl);
+      await navigator.clipboard.writeText(shareUrl || currentUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
-  }, [currentUrl]);
+  }, [currentUrl, shareUrl]);
 
-  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${currentUrl}`)}`;
-  const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(currentUrl)}`;
+  const whatsappHref = `https://wa.me/?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
+  const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(shareUrl)}`;
+  const snapchatHref = `https://www.snapchat.com/share?link=${encodeURIComponent(shareUrl)}`;
 
   return (
-    <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-        {/* Live visual preview of the badge card */}
-        <div
-          className="relative flex w-full flex-col justify-between overflow-hidden rounded-2xl border-2 p-5 lg:max-w-md"
-          style={{
-            borderColor: badge.accent,
-            backgroundColor: badge.soft,
-          }}
-        >
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-display text-sm font-extrabold tracking-wide text-[#0C3324]">
-              NAIJAPULSE 2027
-            </span>
-            <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0C3324]">
-              {countdown.days}d to Jan 16
-            </span>
-          </div>
-
-          <div className="my-4">
-            <p
-              className="font-display text-3xl font-extrabold tracking-tight"
-              style={{ color: badge.accent }}
-            >
-              {badge.headline}
-            </p>
-            <p className="mt-0.5 text-sm font-bold text-[#0C3324]">
-              {badge.subline}
-            </p>
-            {showCandidate && candidate ? (
-              <p className="mt-2 inline-flex rounded-full bg-white px-3 py-1 text-xs font-bold text-[#0C3324] shadow-sm">
-                Pick: {candidate.isUndecided ? 'Undecided / None' : `${candidate.name} (${candidate.partyAcronym})`}
-              </p>
-            ) : (
-              <p className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#3B5C4E]">
-                <ShieldCheck weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
-                Candidate pick hidden on card
-              </p>
-            )}
-          </div>
-
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#3B5C4E]">
-            <span>{state ? `Repping ${state.name}` : 'Nigeria 2027 Pulse'}</span>
-            <span>Unofficial Fun Poll</span>
-          </div>
+    <div
+      id="share-badge"
+      className="card-surface flex h-full flex-col justify-between rounded-2xl border border-[#0C3324]/10 bg-white p-4 sm:p-5"
+    >
+      {/* Compact badge preview */}
+      <div
+        className="relative flex w-full flex-col justify-between overflow-hidden rounded-xl border-2 p-3.5"
+        style={{
+          borderColor: badge.accent,
+          backgroundColor: badge.soft,
+        }}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="font-display text-xs font-extrabold tracking-wide text-[#0C3324]">
+            NAIJAPULSE 2027
+          </span>
+          <span className="rounded-full bg-white px-2.5 py-0.5 text-[10px] font-bold text-[#0C3324]">
+            {countdown.days}d to Jan 16
+          </span>
         </div>
 
-        {/* Share controls */}
-        <div className="flex-1 lg:pl-4">
-          <h3 className="font-display text-2xl font-extrabold text-[#0C3324]">
-            Share your &ldquo;I Checked In&rdquo; badge
-          </h3>
-          <p className="mt-1 text-sm text-[#3B5C4E]">
-            Dare your friends on WhatsApp and X — let&apos;s see who really has
-            their PVC before January 16!
+        <div className="my-2.5">
+          <p
+            className="font-display text-2xl font-extrabold leading-none tracking-tight"
+            style={{ color: badge.accent }}
+          >
+            {badge.headline}
           </p>
+          <p className="mt-1 text-xs font-bold text-[#0C3324]">
+            {badge.subline}
+          </p>
+          {showCandidate && candidate ? (
+            <p className="mt-1.5 inline-flex rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-[#0C3324] shadow-xs">
+              Pick: {candidate.isUndecided ? 'Undecided / None' : `${candidate.name} (${candidate.partyAcronym})`}
+            </p>
+          ) : (
+            <p className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#426355]">
+              <ShieldCheck weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
+              Candidate pick hidden on link card
+            </p>
+          )}
+        </div>
 
-          <label className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 rounded-xl border border-[#0C3324]/15 bg-[#FCFAF4] px-3.5 py-2 text-sm font-semibold text-[#0C3324]">
-            <input
-              type="checkbox"
-              checked={showCandidate}
-              onChange={(event) => setShowCandidate(event.target.checked)}
-              className="h-4 w-4 rounded accent-[#008751]"
-            />
-            <span>Show my candidate pick on the card</span>
-          </label>
+        <div className="flex items-center justify-between text-[10px] font-semibold text-[#426355]">
+          <span>{state ? `Repping ${state.name}` : 'Nigeria 2027 Pulse'}</span>
+          <span>Live preview ready</span>
+        </div>
+      </div>
 
-          <div className="mt-4 flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={handleDownload}
-              disabled={downloading}
-              className="btn-stamp-primary inline-flex items-center gap-2 rounded-full bg-[#008751] px-5 py-2.5 text-sm font-bold text-white transition-all hover:bg-[#007043] whitespace-nowrap cursor-pointer"
-            >
-              <DownloadSimple weight="bold" className="h-4 w-4" />
-              <span>{downloading ? 'Saving...' : 'Download PNG'}</span>
-            </button>
+      {/* Share controls */}
+      <div className="mt-3.5 flex flex-col gap-2.5">
+        <label className="flex w-full cursor-pointer items-center gap-2 rounded-xl border border-[#0C3324]/12 bg-[#F8FAF8] px-3 py-2 text-xs font-semibold text-[#0C3324]">
+          <input
+            type="checkbox"
+            checked={showCandidate}
+            onChange={(event) => setShowCandidate(event.target.checked)}
+            className="h-4 w-4 rounded accent-[#008751]"
+          />
+          <span>Show my candidate pick when sharing</span>
+        </label>
 
-            <a
-              href={whatsappHref}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
-            >
-              <WhatsappLogo weight="fill" className="h-4 w-4 text-[#16A34A]" />
-              <span>WhatsApp</span>
-            </a>
+        <button
+          type="button"
+          onClick={handleDownload}
+          disabled={downloading}
+          className="btn-stamp-primary inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#008751] px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#007043] whitespace-nowrap cursor-pointer"
+        >
+          <DownloadSimple weight="bold" className="h-4 w-4" />
+          <span>{downloading ? 'Saving...' : 'Download PNG'}</span>
+        </button>
 
-            <a
-              href={xHref}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
-            >
-              <XLogo weight="bold" className="h-4 w-4" />
-              <span>Post on X</span>
-            </a>
+        <div className="grid grid-cols-2 gap-2">
+          <a
+            href={whatsappHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3 py-2 text-xs font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
+          >
+            <WhatsappLogo weight="fill" className="h-4 w-4 text-[#16A34A]" />
+            <span>WhatsApp</span>
+          </a>
 
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap cursor-pointer"
-            >
-              {copied ? (
-                <>
-                  <Check weight="bold" className="h-4 w-4 text-[#008751]" />
-                  <span>Copied!</span>
-                </>
-              ) : (
-                <>
-                  <Copy weight="bold" className="h-4 w-4 text-[#426355]" />
-                  <span>Copy Link</span>
-                </>
-              )}
-            </button>
-          </div>
+          <a
+            href={xHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3 py-2 text-xs font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
+          >
+            <XLogo weight="bold" className="h-3.5 w-3.5" />
+            <span>Post on X</span>
+          </a>
+
+          <a
+            href={snapchatHref}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3 py-2 text-xs font-bold text-[#0C3324] transition-colors hover:border-[#F59E0B]/60 hover:bg-[#FFFBEB] whitespace-nowrap"
+          >
+            <SnapchatLogo weight="fill" className="h-4 w-4 text-[#CA8A04]" />
+            <span>Snapchat</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#0C3324]/15 bg-white px-3 py-2 text-xs font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap cursor-pointer"
+          >
+            {copied ? (
+              <>
+                <Check weight="bold" className="h-3.5 w-3.5 text-[#008751]" />
+                <span>Copied!</span>
+              </>
+            ) : (
+              <>
+                <Copy weight="bold" className="h-3.5 w-3.5 text-[#426355]" />
+                <span>Copy Link</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

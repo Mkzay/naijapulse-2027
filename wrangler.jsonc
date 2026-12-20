@@ -19,7 +19,7 @@
     {
       "binding": "DB",
       "database_name": "naijapulse-2027-db",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "01a67717-e045-4a82-bdea-f1a8dc10c39c",
       "migrations_dir": "migrations"
     }
   ],

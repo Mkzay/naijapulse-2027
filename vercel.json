@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "echo skipping-install-for-edge-proxy",
+  "buildCommand": "echo skipping-build-for-edge-proxy",
+  "outputDirectory": "vercel-proxy",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "https://naijapulse-2027.mkzay.workers.dev/$1"
+    }
+  ]
+}

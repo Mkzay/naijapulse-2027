@@ -250,7 +250,34 @@ export function getUtcDayBucket(date: Date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
+export const ALLOWED_PROXY_HOST_RE = /^[a-z0-9-]+\.(mkzay\.me|vercel\.app)$/i;
+
+export function isTrustedProxyHost(host: string | undefined | null): host is string {
+  if (!host) return false;
+  return ALLOWED_PROXY_HOST_RE.test(host.trim().toLowerCase());
+}
+
 export function getClientIp(request: Request): string {
+  const vercelId = request.headers.get('x-vercel-id')?.trim();
+  const forwardedHost = request.headers
+    .get('x-forwarded-host')
+    ?.split(',')[0]
+    ?.trim();
+
+  if (vercelId && isTrustedProxyHost(forwardedHost)) {
+    const vercelIp = request.headers
+      .get('x-vercel-forwarded-for')
+      ?.split(',')[0]
+      ?.trim();
+    if (vercelIp) {
+      return vercelIp;
+    }
+    const xff = request.headers.get('X-Forwarded-For')?.split(',')[0]?.trim();
+    if (xff) {
+      return xff;
+    }
+  }
+
   const cfIp = request.headers.get('CF-Connecting-IP')?.trim();
   if (cfIp) {
     return cfIp;

@@ -14,6 +14,7 @@ import {
   getClientIp,
   getUtcDayBucket,
   hashIpForDay,
+  isTrustedProxyHost,
   signVoteTokenV2,
   verifyAndParseVoteToken,
   verifyVoteToken,
@@ -71,6 +72,18 @@ function escapeHtml(value: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function resolvePublicOrigin(request: Request): string {
+  const forwardedHost = request.headers
+    .get('x-forwarded-host')
+    ?.split(',')[0]
+    ?.trim()
+    .toLowerCase();
+  if (isTrustedProxyHost(forwardedHost)) {
+    return `https://${forwardedHost}`;
+  }
+  return new URL(request.url).origin;
 }
 
 export function createApp(): Hono<{ Bindings: WorkerEnv }> {
@@ -134,9 +147,10 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
     const description = parts.join(' • ');
 
     const url = new URL(c.req.url);
-    const shareUrl = `${url.origin}${url.pathname}${url.search}`;
-    const imageUrl = `${url.origin}${imagePath}`;
-    const stickerUrl = `${url.origin}/og/sticker.png`;
+    const origin = resolvePublicOrigin(c.req.raw);
+    const shareUrl = `${origin}${url.pathname}${url.search}`;
+    const imageUrl = `${origin}${imagePath}`;
+    const stickerUrl = `${origin}/og/sticker.png`;
 
     const safeTitle = escapeHtml(title);
     const safeDesc = escapeHtml(description);
@@ -185,6 +199,7 @@ export function createApp(): Hono<{ Bindings: WorkerEnv }> {
 
     return c.html(html, 200, {
       'Cache-Control': 'public, max-age=60',
+      Vary: 'X-Forwarded-Host',
     });
   });
 

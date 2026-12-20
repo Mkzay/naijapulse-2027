@@ -824,4 +824,65 @@ describe('NaijaPulse 2027 Worker API', () => {
     const tamperedErr = await tampered.json();
     expect(tamperedErr.code).toBe('NO_VOTE_FOUND');
   });
+
+  it('uses trusted X-Forwarded-Host on GET /s and ignores untrusted hosts', async () => {
+    const trusted = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=yes&state=LA',
+      {
+        headers: {
+          'X-Forwarded-Host': 'naijapulse.mkzay.me',
+        },
+      },
+      env,
+    );
+    expect(trusted.status).toBe(200);
+    expect(trusted.headers.get('Vary')).toContain('X-Forwarded-Host');
+    const trustedHtml = await trusted.text();
+    expect(trustedHtml).toContain(
+      'https://naijapulse.mkzay.me/og/pvc-yes.png',
+    );
+    expect(trustedHtml).toContain(
+      'https://naijapulse.mkzay.me/s?pvc=yes&amp;state=LA',
+    );
+    expect(trustedHtml).toContain(
+      'https://naijapulse.mkzay.me/og/sticker.png',
+    );
+
+    const untrusted = await app.request(
+      'https://naijapulse-2027.mkzay.workers.dev/s?pvc=no',
+      {
+        headers: {
+          'X-Forwarded-Host': 'evil.example',
+        },
+      },
+      env,
+    );
+    expect(untrusted.status).toBe(200);
+    const untrustedHtml = await untrusted.text();
+    expect(untrustedHtml).not.toContain('evil.example');
+    expect(untrustedHtml).toContain(
+      'https://naijapulse-2027.mkzay.workers.dev/og/pvc-no.png',
+    );
+  });
+
+  it('uses x-vercel-forwarded-for on trusted Vercel proxy requests so distinct voters do not collide on egress IP', async () => {
+    for (let i = 1; i <= 6; i += 1) {
+      const res = await app.request(
+        '/api/vote',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-vercel-id': `cdg1::proxy-${i}`,
+            'x-forwarded-host': 'naijapulse.mkzay.me',
+            'x-vercel-forwarded-for': `102.89.9.${i}`,
+            'CF-Connecting-IP': '76.76.21.21', // shared proxy egress IP
+          },
+          body: JSON.stringify({ pvcStatus: 'yes', candidateId: 'apc' }),
+        },
+        env,
+      );
+      expect(res.status).toBe(201);
+    }
+  });
 });

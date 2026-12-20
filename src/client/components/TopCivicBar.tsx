@@ -43,10 +43,10 @@ export function TopCivicBar({
         </button>
 
         <div
-          className="hidden items-center gap-2 rounded-full border border-[#F5B700]/50 bg-[#FFF7D6] px-3.5 py-1.5 text-xs font-semibold text-[#664700] md:flex"
+          className="hidden items-center gap-2 rounded-full border border-[#0C3324]/10 bg-[#F4F7F5] px-3.5 py-1.5 text-xs font-semibold text-[#426355] md:flex"
           aria-live="polite"
         >
-          <Clock weight="bold" className="h-4 w-4 text-[#A67300]" />
+          <Clock weight="bold" className="h-4 w-4 text-[#008751]" />
           {countdown.isLive ? (
             <span>Election Day is here!</span>
           ) : (
@@ -65,8 +65,12 @@ export function TopCivicBar({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
-          <div className="hidden items-center gap-1.5 rounded-full bg-[#E8F8F0] px-3 py-1.5 text-xs font-bold text-[#005A35] sm:flex whitespace-nowrap">
-            <UsersThree weight="bold" className="h-4 w-4 text-[#008751]" />
+          <div className="hidden items-center gap-1.5 rounded-full border border-[#008751]/15 bg-[#ECFDF3] px-3 py-1.5 text-xs font-bold text-[#005A35] sm:flex whitespace-nowrap">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-65" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[#008751]" />
+            </span>
+            <UsersThree weight="bold" className="h-3.5 w-3.5 text-[#008751]" />
             {totalVotes === null ? (
               <span>Live</span>
             ) : (
@@ -81,7 +85,7 @@ export function TopCivicBar({
             <button
               type="button"
               onClick={onToggleView}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border-2 border-[#008751] bg-white px-3.5 py-1.5 text-xs font-bold text-[#005A35] transition-all hover:bg-[#E8F8F0] active:translate-y-[1px] sm:text-sm whitespace-nowrap cursor-pointer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#008751]/35 bg-white px-3.5 py-1.5 text-xs font-bold text-[#005A35] transition-colors hover:bg-[#ECFDF3] active:translate-y-[1px] sm:text-sm whitespace-nowrap cursor-pointer"
             >
               <ChartBar weight="bold" className="h-4 w-4 text-[#008751]" />
               <span>{view === 'vote' ? 'Live Results' : 'Cast Your Pulse'}</span>
@@ -98,13 +102,13 @@ export function TopCivicBar({
       </div>
 
       {/* Compact mobile countdown bar */}
-      <div className="flex items-center justify-center gap-2 border-t border-[#F5B700]/30 bg-[#FFF7D6]/85 px-3 py-1 text-[11px] font-semibold text-[#664700] md:hidden">
-        <Clock weight="bold" className="h-3.5 w-3.5 text-[#A67300]" />
+      <div className="flex items-center justify-center gap-2 border-t border-[#0C3324]/8 bg-[#F4F7F5] px-3 py-1 text-[11px] font-semibold text-[#426355] md:hidden">
+        <Clock weight="bold" className="h-3.5 w-3.5 text-[#008751]" />
         {countdown.isLive ? (
           <span>Jan 16, 2027 Election Day!</span>
         ) : (
           <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-            Jan 16, 2027 in <strong>{countdown.days}d</strong>{' '}
+            Jan 16, 2027 in <strong className="text-[#0C3324]">{countdown.days}d</strong>{' '}
             {String(countdown.hours).padStart(2, '0')}h{' '}
             {String(countdown.minutes).padStart(2, '0')}m{' '}
             {String(countdown.seconds).padStart(2, '0')}s

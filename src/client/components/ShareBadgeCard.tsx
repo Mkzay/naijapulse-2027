@@ -21,19 +21,19 @@ const BADGE_COPY = {
     headline: 'PVC READY!',
     subline: 'I Get My PVC for 2027',
     accent: '#008751',
-    soft: '#E8F8F0',
+    soft: '#ECFDF3',
   },
   no: {
     headline: 'NO PVC YET',
     subline: 'Checked In for 2027 Pulse',
-    accent: '#D99B00',
-    soft: '#FFF7D6',
+    accent: '#D97706',
+    soft: '#FFFBEB',
   },
   dont_care: {
     headline: 'JUST VIBING',
     subline: 'Drop My Pulse, No Stress',
-    accent: '#F25C3B',
-    soft: '#FFEDE8',
+    accent: '#0284C7',
+    soft: '#F0F9FF',
   },
 } as const;
 
@@ -69,7 +69,7 @@ function drawBadgeCanvas(
   ctx.fill();
 
   // Top & bottom Ankara ribbon bands
-  const colors = ['#008751', '#FFFFFF', '#F5B700', '#FFFFFF', '#008751', '#F25C3B'];
+  const colors = ['#008751', '#FFFFFF', '#F5B700', '#FFFFFF', '#008751', '#0EA5E9'];
   const stripeW = 45;
   for (let x = 0; x < size; x += stripeW) {
     ctx.fillStyle = colors[(x / stripeW) % colors.length]!;
@@ -234,7 +234,7 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
   const xHref = `https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(currentUrl)}`;
 
   return (
-    <div className="card-tactile rounded-2xl border-2 border-[#008751]/25 bg-white p-5 sm:p-6">
+    <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
       <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
         {/* Live visual preview of the badge card */}
         <div
@@ -316,7 +316,7 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
               href={whatsappHref}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#16A34A] bg-[#E8F8F0] px-4 py-2.5 text-sm font-bold text-[#0F5132] transition-colors hover:bg-[#D2F2E0] whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
             >
               <WhatsappLogo weight="fill" className="h-4 w-4 text-[#16A34A]" />
               <span>WhatsApp</span>
@@ -326,7 +326,7 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
               href={xHref}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#0C3324]/25 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:bg-[#F3F6F4] whitespace-nowrap"
+              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap"
             >
               <XLogo weight="bold" className="h-4 w-4" />
               <span>Post on X</span>
@@ -335,7 +335,7 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
             <button
               type="button"
               onClick={handleCopyLink}
-              className="inline-flex items-center gap-2 rounded-full border-2 border-[#D99B00]/60 bg-[#FFF7D6] px-4 py-2.5 text-sm font-bold text-[#664700] transition-colors hover:bg-[#FFEFB5] whitespace-nowrap cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/45 hover:bg-[#ECFDF3] whitespace-nowrap cursor-pointer"
             >
               {copied ? (
                 <>
@@ -344,7 +344,7 @@ export function ShareBadgeCard({ voteRecord }: ShareBadgeCardProps) {
                 </>
               ) : (
                 <>
-                  <Copy weight="bold" className="h-4 w-4" />
+                  <Copy weight="bold" className="h-4 w-4 text-[#426355]" />
                   <span>Copy Link</span>
                 </>
               )}

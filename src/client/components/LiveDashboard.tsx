@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import {
-  ArrowsClockwise,
   CheckCircle,
   MapPin,
   Trophy,
@@ -18,9 +17,7 @@ interface LiveDashboardProps {
   metrics: LiveMetricsResponse | null;
   loading: boolean;
   error: string | null;
-  isRefreshing: boolean;
   voteRecord: LocalVoteRecord | null;
-  onRefresh: () => void;
   onGoVote: () => void;
 }
 
@@ -37,9 +34,7 @@ export function LiveDashboard({
   metrics,
   loading,
   error,
-  isRefreshing,
   voteRecord,
-  onRefresh,
   onGoVote,
 }: LiveDashboardProps) {
   const [filter, setFilter] = useState<FilterMode>('all');
@@ -87,54 +82,40 @@ export function LiveDashboard({
       {/* Header row */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#008751]/25 bg-[#E8F8F0] px-3 py-1 text-xs font-bold text-[#005A35]">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-75" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3 py-1 text-xs font-bold text-[#005A35]">
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-65" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-[#008751]" />
             </span>
-            <span>Live · updates every 5s</span>
+            <span>Live · auto-updating</span>
           </div>
           <h1 className="font-display mt-3 text-3xl font-extrabold tracking-tight text-[#0C3324] sm:text-4xl">
             Nigeria 2027 Live Pulse
           </h1>
-          <p className="mt-1 text-sm text-[#3B5C4E] sm:text-base">
+          <p className="mt-1 text-sm text-[#426355] sm:text-base">
             Real-time PVC check-ins and unofficial presidential picks across all
             18 INEC parties.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          {!voteRecord && (
-            <button
-              type="button"
-              onClick={onGoVote}
-              className="btn-stamp-primary inline-flex items-center gap-1.5 rounded-full bg-[#008751] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#007043] whitespace-nowrap cursor-pointer"
-            >
-              <span>Add Your Pulse</span>
-            </button>
-          )}
+        {!voteRecord && (
           <button
             type="button"
-            onClick={onRefresh}
-            disabled={isRefreshing}
-            className="inline-flex items-center gap-1.5 rounded-full border-2 border-[#0C3324]/15 bg-white px-4 py-2.5 text-sm font-bold text-[#0C3324] hover:border-[#008751]/50 hover:bg-[#E8F8F0] whitespace-nowrap cursor-pointer"
+            onClick={onGoVote}
+            className="btn-stamp-primary inline-flex items-center gap-1.5 rounded-full bg-[#008751] px-5 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#007043] whitespace-nowrap cursor-pointer"
           >
-            <ArrowsClockwise
-              weight="bold"
-              className={`h-4 w-4 ${isRefreshing ? 'animate-spin text-[#008751]' : ''}`}
-            />
-            <span>Refresh</span>
+            <span>Add Your Pulse</span>
           </button>
-        </div>
+        )}
       </div>
 
       {voteRecord && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-[#008751]/35 bg-[#E8F8F0] px-4 py-3 text-sm font-bold text-[#005A35]">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#008751]/25 bg-[#ECFDF3] px-4 py-3 text-sm font-bold text-[#005A35]">
           <span className="inline-flex items-center gap-2">
             <CheckCircle weight="fill" className="h-5 w-5 text-[#008751]" />
-            <span>Your pulse is counted! Watch the live board update below.</span>
+            <span>Your pulse is counted! Watch the live board update automatically.</span>
           </span>
-          <span className="text-xs font-semibold text-[#0C3324]">
+          <span className="text-xs font-semibold text-[#426355]">
             1 vote per browser keeps it fair
           </span>
         </div>
@@ -143,7 +124,7 @@ export function LiveDashboard({
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-2xl border-2 border-[#F25C3B] bg-[#FFEDE8] px-4 py-3 text-sm font-bold text-[#8C2410]"
+          className="flex items-center gap-2.5 rounded-2xl border border-[#F25C3B]/45 bg-[#FFEDE8] px-4 py-3 text-sm font-bold text-[#8C2410]"
         >
           <WarningCircle weight="fill" className="h-5 w-5 shrink-0" />
           <span>{error}</span>
@@ -151,49 +132,52 @@ export function LiveDashboard({
       )}
 
       {/* Hero Live PVC Meter */}
-      <div className="card-tactile rounded-2xl border border-[#008751]/15 bg-white p-5 sm:p-6">
+      <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <p className="text-xs font-bold tracking-wide text-[#3B5C4E] uppercase">
+            <p className="text-xs font-bold tracking-wide text-[#426355] uppercase">
               Total People Who Voted
             </p>
             <div className="font-display mt-1 text-4xl font-extrabold text-[#0C3324] sm:text-5xl">
               {loading ? (
-                <span className="inline-block h-11 w-28 animate-pulse rounded-xl bg-[#E8F8F0]" />
+                <span className="inline-block h-11 w-28 animate-pulse rounded-xl bg-[#ECFDF3]" />
               ) : (
                 <AnimatedNumber value={totalVotes} />
               )}
             </div>
           </div>
 
-          <p className="rounded-full bg-[#FFF7D6] px-3.5 py-1.5 text-xs font-bold text-[#664700]">
+          <p className="rounded-full border border-[#008751]/20 bg-[#ECFDF3] px-3.5 py-1.5 text-xs font-bold text-[#005A35]">
             {totalVotes > 0 ? `${pct(pvcYes, totalVotes)}%` : '0%'} say they have
             their PVC
           </p>
         </div>
 
         {/* Plain-English breakdown summary */}
-        <div className="mt-4 rounded-xl border border-[#008751]/20 bg-[#FCFAF4] px-4 py-3 text-sm leading-relaxed text-[#0C3324]">
+        <div className="mt-4 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-4 py-3 text-sm leading-relaxed text-[#0C3324]">
           {loading ? (
-            <span className="inline-block h-5 w-full max-w-xl animate-pulse rounded bg-[#E8F8F0]" />
+            <span className="inline-block h-5 w-full max-w-xl animate-pulse rounded bg-[#ECFDF3]" />
           ) : totalVotes > 0 ? (
             <p>
               Out of{' '}
-              <strong className="font-extrabold text-[#008751]">
+              <strong className="font-extrabold text-[#0C3324]">
                 <AnimatedNumber value={totalVotes} />
               </strong>{' '}
               {totalVotes === 1 ? 'person who voted' : 'people who voted'}:{' '}
-              <strong className="font-extrabold text-[#005A35]">
+              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#008751]" />
                 <AnimatedNumber value={pvcYes} />
-              </strong>{' '}
+              </span>{' '}
               said they have their PVC ({pct(pvcYes, totalVotes)}%),{' '}
-              <strong className="font-extrabold text-[#805B00]">
+              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#F59E0B]" />
                 <AnimatedNumber value={pvcNo} />
-              </strong>{' '}
+              </span>{' '}
               said they don&apos;t have their PVC ({pct(pvcNo, totalVotes)}%), and{' '}
-              <strong className="font-extrabold text-[#A32C14]">
+              <span className="inline-flex items-center gap-1 font-extrabold text-[#0C3324]">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#0EA5E9]" />
                 <AnimatedNumber value={pvcDontCare} />
-              </strong>{' '}
+              </span>{' '}
               said they don&apos;t care ({pct(pvcDontCare, totalVotes)}%).
             </p>
           ) : (
@@ -205,7 +189,7 @@ export function LiveDashboard({
         </div>
 
         {/* 3-segment proportional bar */}
-        <div className="mt-5 flex h-5 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
+        <div className="mt-5 flex h-4 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
           {totalVotes > 0 ? (
             <>
               <div
@@ -213,72 +197,79 @@ export function LiveDashboard({
                 style={{ width: `${(pvcYes / totalVotes) * 100}%` }}
               />
               <div
-                className="h-full bg-[#F5B700] transition-all duration-500"
+                className="h-full bg-[#F59E0B] transition-all duration-500"
                 style={{ width: `${(pvcNo / totalVotes) * 100}%` }}
               />
               <div
-                className="h-full bg-[#F25C3B] transition-all duration-500"
+                className="h-full bg-[#0EA5E9] transition-all duration-500"
                 style={{ width: `${(pvcDontCare / totalVotes) * 100}%` }}
               />
             </>
           ) : (
-            <div className="h-full w-full bg-[repeating-linear-gradient(45deg,#E8F8F0,#E8F8F0_12px,#FFF7D6_12px,#FFF7D6_24px)]" />
+            <div className="h-full w-full bg-[#ECFDF3]" />
           )}
         </div>
 
         {/* 3 PVC stat tiles */}
         <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <div className="rounded-xl border border-[#008751]/30 bg-[#E8F8F0] p-4">
-            <p className="text-xs font-bold text-[#005A35]">Have PVC</p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <AnimatedNumber
-                value={pvcYes}
-                className="font-display text-3xl font-extrabold text-[#0C3324]"
-              />
-              <span className="text-sm font-bold text-[#008751]">
-                {pct(pvcYes, totalVotes)}%
-              </span>
+          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FAFDFB]">
+            <div className="h-1.5 w-full bg-[#008751]" aria-hidden="true" />
+            <div className="p-4">
+              <p className="text-xs font-bold text-[#005A35]">Have PVC</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <AnimatedNumber
+                  value={pvcYes}
+                  className="font-display text-3xl font-extrabold text-[#0C3324]"
+                />
+                <span className="rounded-full bg-[#ECFDF3] px-2 py-0.5 text-xs font-bold text-[#005A35]">
+                  {pct(pvcYes, totalVotes)}%
+                </span>
+              </div>
+              <p className="mt-1 text-xs font-medium text-[#426355]">
+                out of {totalVotes.toLocaleString('en-NG')} total{' '}
+                {totalVotes === 1 ? 'voter' : 'voters'}
+              </p>
             </div>
-            <p className="mt-1 text-xs font-semibold text-[#005A35]/85">
-              out of {totalVotes.toLocaleString('en-NG')} total{' '}
-              {totalVotes === 1 ? 'voter' : 'voters'}
-            </p>
           </div>
 
-          <div className="rounded-xl border border-[#D99B00]/40 bg-[#FFF7D6] p-4">
-            <p className="text-xs font-bold text-[#664700]">No PVC Yet</p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <AnimatedNumber
-                value={pvcNo}
-                className="font-display text-3xl font-extrabold text-[#0C3324]"
-              />
-              <span className="text-sm font-bold text-[#A67300]">
-                {pct(pvcNo, totalVotes)}%
-              </span>
+          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#FFFDF7]">
+            <div className="h-1.5 w-full bg-[#F59E0B]" aria-hidden="true" />
+            <div className="p-4">
+              <p className="text-xs font-bold text-[#92400E]">No PVC Yet</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <AnimatedNumber
+                  value={pvcNo}
+                  className="font-display text-3xl font-extrabold text-[#0C3324]"
+                />
+                <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-xs font-bold text-[#92400E]">
+                  {pct(pvcNo, totalVotes)}%
+                </span>
+              </div>
+              <p className="mt-1 text-xs font-medium text-[#426355]">
+                out of {totalVotes.toLocaleString('en-NG')} total{' '}
+                {totalVotes === 1 ? 'voter' : 'voters'}
+              </p>
             </div>
-            <p className="mt-1 text-xs font-semibold text-[#664700]/85">
-              out of {totalVotes.toLocaleString('en-NG')} total{' '}
-              {totalVotes === 1 ? 'voter' : 'voters'}
-            </p>
           </div>
 
-          <div className="rounded-xl border border-[#F25C3B]/40 bg-[#FFEDE8] p-4">
-            <p className="text-xs font-bold text-[#8C2410]">
-              Don&apos;t Care
-            </p>
-            <div className="mt-1 flex items-baseline gap-2">
-              <AnimatedNumber
-                value={pvcDontCare}
-                className="font-display text-3xl font-extrabold text-[#0C3324]"
-              />
-              <span className="text-sm font-bold text-[#D94322]">
-                {pct(pvcDontCare, totalVotes)}%
-              </span>
+          <div className="overflow-hidden rounded-xl border border-[#0C3324]/10 bg-[#F7FCFF]">
+            <div className="h-1.5 w-full bg-[#0EA5E9]" aria-hidden="true" />
+            <div className="p-4">
+              <p className="text-xs font-bold text-[#0369A1]">Don&apos;t Care</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <AnimatedNumber
+                  value={pvcDontCare}
+                  className="font-display text-3xl font-extrabold text-[#0C3324]"
+                />
+                <span className="rounded-full bg-[#F0F9FF] px-2 py-0.5 text-xs font-bold text-[#0369A1]">
+                  {pct(pvcDontCare, totalVotes)}%
+                </span>
+              </div>
+              <p className="mt-1 text-xs font-medium text-[#426355]">
+                out of {totalVotes.toLocaleString('en-NG')} total{' '}
+                {totalVotes === 1 ? 'voter' : 'voters'}
+              </p>
             </div>
-            <p className="mt-1 text-xs font-semibold text-[#8C2410]/85">
-              out of {totalVotes.toLocaleString('en-NG')} total{' '}
-              {totalVotes === 1 ? 'voter' : 'voters'}
-            </p>
           </div>
         </div>
       </div>
@@ -289,7 +280,7 @@ export function LiveDashboard({
       {/* Main 2-column grid: Presidential Pulse Board + State Leaderboard */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Presidential Pulse Board */}
-        <div className="card-tactile rounded-2xl border border-[#008751]/15 bg-white p-5 sm:p-6 lg:col-span-8">
+        <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl font-extrabold text-[#0C3324]">
@@ -442,7 +433,7 @@ export function LiveDashboard({
             <button
               type="button"
               onClick={() => setShowAllBallot((prev) => !prev)}
-              className="mt-4 w-full rounded-xl border-2 border-[#0C3324]/12 bg-[#FCFAF4] py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/40 hover:bg-[#E8F8F0] cursor-pointer"
+              className="mt-4 w-full rounded-xl border border-[#0C3324]/12 bg-[#F6F9F7] py-2.5 text-sm font-bold text-[#0C3324] transition-colors hover:border-[#008751]/40 hover:bg-[#ECFDF3] cursor-pointer"
             >
               {showAllBallot
                 ? 'Show compact leaderboard'
@@ -457,28 +448,28 @@ export function LiveDashboard({
         </div>
 
         {/* State & Diaspora Leaderboard */}
-        <div className="card-tactile flex flex-col rounded-2xl border border-[#F5B700]/40 bg-[#FFFDF2] p-5 sm:p-6 lg:col-span-4">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFF7D6] text-[#A67300]">
+        <div className="card-surface flex flex-col rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6 lg:col-span-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#FFFBEB] text-[#D97706]">
               <Trophy weight="fill" className="h-5 w-5" />
             </div>
             <div>
               <h2 className="font-display text-xl font-extrabold text-[#0C3324]">
                 State Leaderboard
               </h2>
-              <p className="text-xs font-semibold text-[#3B5C4E]">
+              <p className="text-xs font-semibold text-[#426355]">
                 36 States + FCT + Diaspora
               </p>
             </div>
           </div>
 
           {!metrics || metrics.states.length === 0 ? (
-            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#D99B00]/35 bg-white p-6 text-center">
-              <MapPin weight="fill" className="h-8 w-8 text-[#D99B00]" />
+            <div className="mt-5 flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-[#0C3324]/20 bg-[#F6F9F7] p-6 text-center">
+              <MapPin weight="fill" className="h-8 w-8 text-[#008751]" />
               <p className="mt-2 text-sm font-bold text-[#0C3324]">
                 No state check-ins yet
               </p>
-              <p className="mt-1 text-xs text-[#3B5C4E]">
+              <p className="mt-1 text-xs text-[#426355]">
                 Pick your state or Diaspora when voting to put it on the board!
               </p>
             </div>
@@ -489,7 +480,7 @@ export function LiveDashboard({
                 return (
                   <div
                     key={state.code}
-                    className="flex items-center justify-between gap-2 rounded-xl border border-[#0C3324]/10 bg-white px-3.5 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#0C3324]/8 bg-[#F6F9F7] px-3.5 py-2.5"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <span

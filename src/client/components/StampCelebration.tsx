@@ -12,7 +12,7 @@ export function StampCelebration({ onDone }: StampCelebrationProps) {
 
   useEffect(() => {
     if (!prefersReduced) {
-      const colors = ['#008751', '#FFFFFF', '#F5B700', '#F25C3B'];
+      const colors = ['#008751', '#FFFFFF', '#F59E0B', '#0EA5E9'];
       void confetti({
         particleCount: 85,
         spread: 75,

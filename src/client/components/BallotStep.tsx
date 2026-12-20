@@ -34,21 +34,21 @@ const PVC_BADGE_MAP: Record<
 > = {
   yes: {
     label: 'PVC Ready!',
-    bgClass: 'bg-[#E8F8F0]',
+    bgClass: 'bg-[#ECFDF3]',
     textClass: 'text-[#005A35]',
-    borderClass: 'border-[#008751]/40',
+    borderClass: 'border-[#008751]/25',
   },
   no: {
     label: 'No PVC Yet',
-    bgClass: 'bg-[#FFF7D6]',
-    textClass: 'text-[#664700]',
-    borderClass: 'border-[#D99B00]/50',
+    bgClass: 'bg-[#FFFBEB]',
+    textClass: 'text-[#92400E]',
+    borderClass: 'border-[#F59E0B]/35',
   },
   dont_care: {
     label: 'I No Send (Vibes)',
-    bgClass: 'bg-[#FFEDE8]',
-    textClass: 'text-[#8C2410]',
-    borderClass: 'border-[#F25C3B]/45',
+    bgClass: 'bg-[#F0F9FF]',
+    textClass: 'text-[#0369A1]',
+    borderClass: 'border-[#0EA5E9]/30',
   },
 };
 
@@ -180,10 +180,10 @@ export function BallotStep({
                 type="button"
                 aria-pressed={isSelected}
                 onClick={() => setSelectedCandidateId(candidate.id)}
-                className={`group flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-150 active:translate-y-[1px] cursor-pointer ${
+                className={`group card-interactive flex flex-col justify-between rounded-2xl border p-4 text-left active:translate-y-[1px] cursor-pointer ${
                   isSelected
-                    ? 'border-[#008751] bg-[#E8F8F0] shadow-[0_4px_0_#008751]'
-                    : 'border-[#0C3324]/12 bg-white hover:border-[#008751]/55 hover:shadow-[0_3px_0_rgba(0,135,81,0.16)]'
+                    ? 'border-[#008751] bg-[#ECFDF3]/85 ring-2 ring-[#008751]/20'
+                    : 'card-surface border-[#0C3324]/10 bg-white hover:-translate-y-0.5 hover:border-[#008751]/50'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2.5">
@@ -236,7 +236,7 @@ export function BallotStep({
       )}
 
       {/* Optional State / Diaspora picker */}
-      <div className="card-tactile mt-7 rounded-2xl border border-[#F5B700]/40 bg-[#FFFDF2] p-5">
+      <div className="card-surface mt-7 rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-md flex-1">
             <label

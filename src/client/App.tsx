@@ -20,7 +20,6 @@ export function App() {
     metrics,
     loading,
     error,
-    isRefreshing,
     refresh,
     replaceMetrics,
     optimisticIncrement,
@@ -145,9 +144,7 @@ export function App() {
             metrics={metrics}
             loading={loading}
             error={error}
-            isRefreshing={isRefreshing}
             voteRecord={voteRecord}
-            onRefresh={() => void refresh(true)}
             onGoVote={() => setStep('pvc')}
           />
         )}

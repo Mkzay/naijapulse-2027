@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LiveMetricsResponse, PvcStatus } from '../../shared/types';
 
-const POLL_INTERVAL_MS = 5000;
+const POLL_INTERVAL_MS = 4000;
 
 interface OptimisticVote {
   pvcStatus: PvcStatus;

@@ -3,9 +3,8 @@ import {
   CheckCircle,
   ClockCountdown,
   HandWaving,
-  Sparkle,
 } from '@phosphor-icons/react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import type { LiveMetricsResponse, PvcStatus } from '../../shared/types';
 import { AnimatedNumber } from './AnimatedNumber';
 
@@ -21,12 +20,10 @@ interface PvcCardConfig {
   title: string;
   pidgin: string;
   detail: string;
-  bgClass: string;
-  borderClass: string;
-  badgeBgClass: string;
-  badgeTextClass: string;
-  shadowClass: string;
-  iconBgClass: string;
+  topBarClass: string;
+  hoverBorderClass: string;
+  badgeClass: string;
+  iconBoxClass: string;
   iconColorClass: string;
   ctaLabel: string;
   Icon: typeof CheckCircle;
@@ -38,12 +35,10 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     title: 'Yes, I have my PVC!',
     pidgin: 'I Get My PVC!',
     detail: 'Card ready in hand and set for January 16.',
-    bgClass: 'bg-[#E8F8F0] hover:bg-[#DCF4E8]',
-    borderClass: 'border-[#008751]',
-    badgeBgClass: 'bg-[#008751]',
-    badgeTextClass: 'text-white',
-    shadowClass: 'card-tactile-emerald',
-    iconBgClass: 'bg-white',
+    topBarClass: 'bg-[#008751]',
+    hoverBorderClass: 'hover:border-[#008751]/55',
+    badgeClass: 'bg-[#ECFDF3] text-[#005A35] border-[#008751]/20',
+    iconBoxClass: 'bg-[#ECFDF3]',
     iconColorClass: 'text-[#008751]',
     ctaLabel: 'Pick candidate',
     Icon: CheckCircle,
@@ -52,14 +47,12 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     status: 'no',
     title: "No, I don't have my PVC",
     pidgin: 'No PVC Yet',
-    detail: "Still having my say in the 2027 community pulse.",
-    bgClass: 'bg-[#FFF7D6] hover:bg-[#FFEFB5]',
-    borderClass: 'border-[#D99B00]',
-    badgeBgClass: 'bg-[#D99B00]',
-    badgeTextClass: 'text-white',
-    shadowClass: 'card-tactile-marigold',
-    iconBgClass: 'bg-white',
-    iconColorClass: 'text-[#B37C00]',
+    detail: 'Still having my say in the 2027 community pulse.',
+    topBarClass: 'bg-[#F59E0B]',
+    hoverBorderClass: 'hover:border-[#F59E0B]/65',
+    badgeClass: 'bg-[#FFFBEB] text-[#92400E] border-[#F59E0B]/30',
+    iconBoxClass: 'bg-[#FFFBEB]',
+    iconColorClass: 'text-[#D97706]',
     ctaLabel: 'Pick candidate',
     Icon: ClockCountdown,
   },
@@ -68,13 +61,11 @@ const PVC_OPTIONS: readonly PvcCardConfig[] = [
     title: "I don't care about voting",
     pidgin: 'I No Send',
     detail: 'Not really moved about elections, just here for the vibes.',
-    bgClass: 'bg-[#FFEDE8] hover:bg-[#FFE0D7]',
-    borderClass: 'border-[#F25C3B]',
-    badgeBgClass: 'bg-[#D94322]',
-    badgeTextClass: 'text-white',
-    shadowClass: 'card-tactile-coral',
-    iconBgClass: 'bg-white',
-    iconColorClass: 'text-[#D94322]',
+    topBarClass: 'bg-[#0EA5E9]',
+    hoverBorderClass: 'hover:border-[#0EA5E9]/60',
+    badgeClass: 'bg-[#F0F9FF] text-[#0369A1] border-[#0EA5E9]/25',
+    iconBoxClass: 'bg-[#F0F9FF]',
+    iconColorClass: 'text-[#0284C7]',
     ctaLabel: 'Still cast pulse',
     Icon: HandWaving,
   },
@@ -86,6 +77,7 @@ export function PvcStep({
   onSelect,
   onViewResults,
 }: PvcStepProps) {
+  const prefersReduced = useReducedMotion();
   const total = metrics?.totalVotes ?? 0;
   const pct = (value: number) =>
     total > 0 ? Math.round((value / total) * 100) : 0;
@@ -93,21 +85,16 @@ export function PvcStep({
   return (
     <section className="mx-auto flex w-full max-w-5xl flex-col px-4 py-8 sm:px-6 sm:py-12">
       <div className="max-w-2xl">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#008751]/25 bg-[#E8F8F0] px-3.5 py-1 text-xs font-bold text-[#005A35]">
-          <Sparkle weight="fill" className="h-3.5 w-3.5 text-[#008751]" />
-          <span>Step 1 of 2 · Fun 2027 Election Pulse</span>
-        </span>
-
-        <h1 className="font-display mt-4 text-4xl font-extrabold tracking-tight text-[#0C3324] sm:text-5xl lg:text-6xl lg:leading-[1.05]">
+        <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#0C3324] sm:text-5xl lg:text-6xl lg:leading-[1.06]">
           Do you have your PVC?
         </h1>
-        <p className="mt-3 max-w-xl text-base leading-relaxed text-[#3B5C4E] sm:text-lg">
+        <p className="mt-3 max-w-xl text-base leading-relaxed text-[#426355] sm:text-lg">
           PVC or no PVC, everyone can drop a fun pick for the January 16, 2027
           presidential pulse and watch Nigeria&apos;s live numbers roll in.
         </p>
       </div>
 
-      <div className="mt-7 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
         {PVC_OPTIONS.map((option, index) => {
           const Icon = option.Icon;
           const liveCount =
@@ -121,59 +108,65 @@ export function PvcStep({
             <motion.button
               key={option.status}
               type="button"
-              initial={{ opacity: 0, y: 14 }}
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
+              whileHover={prefersReduced ? undefined : { y: -4 }}
+              whileTap={prefersReduced ? undefined : { scale: 0.985 }}
               transition={{
-                duration: 0.35,
-                delay: index * 0.06,
+                duration: 0.3,
+                delay: index * 0.05,
                 ease: [0.22, 1, 0.36, 1],
               }}
               onClick={() => onSelect(option.status)}
-              className={`group flex flex-col justify-between rounded-2xl border-2 p-5 text-left transition-all duration-150 active:translate-y-[2px] cursor-pointer sm:p-6 ${option.bgClass} ${option.borderClass} ${option.shadowClass}`}
+              className={`group card-surface card-interactive relative flex flex-col justify-between overflow-hidden rounded-2xl border border-[#0C3324]/10 bg-white text-left cursor-pointer ${option.hoverBorderClass}`}
             >
-              <div>
-                <div className="flex items-start justify-between gap-3">
-                  <div
-                    className={`flex h-12 w-12 items-center justify-center rounded-xl border border-black/5 shadow-sm ${option.iconBgClass}`}
-                  >
-                    <Icon weight="fill" className={`h-7 w-7 ${option.iconColorClass}`} />
+              <div className={`h-2 w-full ${option.topBarClass}`} aria-hidden="true" />
+
+              <div className="flex flex-1 flex-col justify-between p-5 sm:p-6">
+                <div>
+                  <div className="flex items-start justify-between gap-3">
+                    <div
+                      className={`flex h-12 w-12 items-center justify-center rounded-xl ${option.iconBoxClass}`}
+                    >
+                      <Icon weight="fill" className={`h-7 w-7 ${option.iconColorClass}`} />
+                    </div>
+                    <span
+                      className={`rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap ${option.badgeClass}`}
+                    >
+                      {option.pidgin}
+                    </span>
                   </div>
-                  <span
-                    className={`rounded-full px-3 py-1 text-xs font-bold whitespace-nowrap ${option.badgeBgClass} ${option.badgeTextClass}`}
-                  >
-                    {option.pidgin}
+
+                  <h2 className="font-display mt-5 text-2xl font-extrabold leading-tight text-[#0C3324]">
+                    {option.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[#426355]">
+                    {option.detail}
+                  </p>
+                </div>
+
+                <div className="mt-6 flex items-center justify-between border-t border-[#0C3324]/8 pt-4">
+                  <div className="text-xs font-bold text-[#0C3324]">
+                    {loading ? (
+                      <span className="inline-block h-4 w-20 animate-pulse rounded bg-[#F1F5F2]" />
+                    ) : (
+                      <span className="inline-flex items-baseline gap-1">
+                        <AnimatedNumber
+                          value={liveCount}
+                          className="font-display text-base font-extrabold"
+                        />
+                        <span className="text-[#426355]">
+                          ({pct(liveCount)}%)
+                        </span>
+                      </span>
+                    )}
+                  </div>
+
+                  <span className="inline-flex items-center gap-1 text-sm font-bold text-[#008751] transition-transform group-hover:translate-x-1 whitespace-nowrap">
+                    {option.ctaLabel}
+                    <ArrowRight weight="bold" className="h-4 w-4" />
                   </span>
                 </div>
-
-                <h2 className="font-display mt-5 text-2xl font-extrabold leading-tight text-[#0C3324]">
-                  {option.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#3B5C4E]">
-                  {option.detail}
-                </p>
-              </div>
-
-              <div className="mt-6 flex items-center justify-between border-t border-[#0C3324]/10 pt-4">
-                <div className="text-xs font-bold text-[#0C3324]">
-                  {loading ? (
-                    <span className="inline-block h-4 w-20 animate-pulse rounded bg-white/70" />
-                  ) : (
-                    <span className="inline-flex items-baseline gap-1">
-                      <AnimatedNumber
-                        value={liveCount}
-                        className="font-display text-base font-extrabold"
-                      />
-                      <span className="text-[#3B5C4E]">
-                        ({pct(liveCount)}%)
-                      </span>
-                    </span>
-                  )}
-                </div>
-
-                <span className="inline-flex items-center gap-1 text-sm font-bold text-[#0C3324] transition-transform group-hover:translate-x-1 whitespace-nowrap">
-                  {option.ctaLabel}
-                  <ArrowRight weight="bold" className="h-4 w-4" />
-                </span>
               </div>
             </motion.button>
           );
@@ -181,18 +174,18 @@ export function PvcStep({
       </div>
 
       {/* Live PVC pulse teaser bar */}
-      <div className="card-tactile mt-7 rounded-2xl border border-[#008751]/15 bg-white p-5">
+      <div className="card-surface mt-7 rounded-2xl border border-[#0C3324]/10 bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-75" />
+            <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#008751] opacity-65" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#008751]" />
             </span>
             <p className="text-sm font-bold text-[#0C3324]">
               {loading ? (
                 <span>
                   Live PVC Pulse:{' '}
-                  <span className="inline-block h-4 w-16 animate-pulse rounded bg-[#E8F8F0] align-middle" />
+                  <span className="inline-block h-4 w-16 animate-pulse rounded bg-[#ECFDF3] align-middle" />
                 </span>
               ) : (
                 <>
@@ -207,13 +200,13 @@ export function PvcStep({
           <button
             type="button"
             onClick={onViewResults}
-            className="text-sm font-bold text-[#008751] underline decoration-[#008751]/40 underline-offset-4 transition-colors hover:text-[#005A35] cursor-pointer whitespace-nowrap"
+            className="text-sm font-bold text-[#008751] underline decoration-[#008751]/35 underline-offset-4 transition-colors hover:text-[#005A35] cursor-pointer whitespace-nowrap"
           >
             Peek live leaderboard
           </button>
         </div>
 
-        <div className="mt-3 flex h-3.5 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
+        <div className="mt-3.5 flex h-3.5 w-full overflow-hidden rounded-full bg-[#F1F5F2]">
           {total > 0 ? (
             <>
               <div
@@ -222,22 +215,22 @@ export function PvcStep({
                 title={`Have PVC: ${metrics!.pvc.yes}`}
               />
               <div
-                className="h-full bg-[#F5B700] transition-all duration-500"
+                className="h-full bg-[#F59E0B] transition-all duration-500"
                 style={{ width: `${(metrics!.pvc.no / total) * 100}%` }}
                 title={`No PVC: ${metrics!.pvc.no}`}
               />
               <div
-                className="h-full bg-[#F25C3B] transition-all duration-500"
+                className="h-full bg-[#0EA5E9] transition-all duration-500"
                 style={{ width: `${(metrics!.pvc.dontCare / total) * 100}%` }}
                 title={`Don't Care: ${metrics!.pvc.dontCare}`}
               />
             </>
           ) : (
-            <div className="h-full w-full bg-[repeating-linear-gradient(45deg,#E8F8F0,#E8F8F0_10px,#FFF7D6_10px,#FFF7D6_20px)]" />
+            <div className="h-full w-full bg-[#ECFDF3]" />
           )}
         </div>
 
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-[#3B5C4E]">
+        <div className="mt-3.5 flex flex-wrap gap-x-5 gap-y-1.5 text-xs font-semibold text-[#426355]">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-[#008751]" />
             <span>
@@ -248,7 +241,7 @@ export function PvcStep({
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#F5B700]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
             <span>
               No PVC yet:{' '}
               <strong className="text-[#0C3324]">
@@ -257,7 +250,7 @@ export function PvcStep({
             </span>
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-[#F25C3B]" />
+            <span className="h-2.5 w-2.5 rounded-full bg-[#0EA5E9]" />
             <span>
               Don&apos;t care:{' '}
               <strong className="text-[#0C3324]">
@@ -265,7 +258,7 @@ export function PvcStep({
               </strong>
             </span>
           </span>
-          <span className="ml-auto text-[11px] text-[#3B5C4E]">
+          <span className="ml-auto text-[11px] text-[#426355]">
             Unofficial fun community poll · Not affiliated with INEC
           </span>
         </div>

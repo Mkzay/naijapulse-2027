@@ -4,22 +4,23 @@
   --font-display: "Bricolage Grotesque", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
 
-  --color-canvas: #fcfaf4;
+  --color-canvas: #f8faf8;
   --color-surface: #ffffff;
   --color-ink: #0c3324;
-  --color-ink-muted: #3b5c4e;
+  --color-ink-muted: #426355;
+
   --color-emerald-naija: #008751;
   --color-emerald-hover: #007043;
   --color-emerald-deep: #005a35;
-  --color-emerald-soft: #e8f8f0;
-  --color-marigold: #f5b700;
-  --color-marigold-deep: #805b00;
-  --color-marigold-soft: #fff7d6;
-  --color-coral: #f25c3b;
-  --color-coral-deep: #a32c14;
-  --color-coral-soft: #ffede8;
-  --color-sky-accent: #0284c7;
-  --color-sky-soft: #e8f6ff;
+  --color-emerald-soft: #ecfdf3;
+
+  --color-amber-sun: #f59e0b;
+  --color-amber-deep: #92400e;
+  --color-amber-soft: #fffbeb;
+
+  --color-sky-lagoon: #0ea5e9;
+  --color-sky-deep: #0369a1;
+  --color-sky-soft: #f0f9ff;
 }
 
 @layer base {
@@ -40,63 +41,66 @@
   }
 }
 
-/* Subtle bright Nigerian Ankara/Adire geometric top ribbon */
+/* Crisp bright Nigerian Ankara/Adire top ribbon: Emerald, White, Sun Gold */
 .ankara-ribbon {
-  height: 8px;
+  height: 6px;
   width: 100%;
-  background:
-    repeating-linear-gradient(
-      90deg,
-      #008751 0px,
-      #008751 28px,
-      #ffffff 28px,
-      #ffffff 36px,
-      #f5b700 36px,
-      #f5b700 52px,
-      #ffffff 52px,
-      #ffffff 60px,
-      #008751 60px,
-      #008751 88px,
-      #f25c3b 88px,
-      #f25c3b 98px,
-      #ffffff 98px,
-      #ffffff 106px
-    );
+  background: repeating-linear-gradient(
+    90deg,
+    #008751 0px,
+    #008751 32px,
+    #ffffff 32px,
+    #ffffff 40px,
+    #f5b700 40px,
+    #f5b700 54px,
+    #ffffff 54px,
+    #ffffff 62px,
+    #008751 62px,
+    #008751 94px,
+    #0ea5e9 94px,
+    #0ea5e9 102px,
+    #ffffff 102px,
+    #ffffff 110px
+  );
 }
 
-/* Subtle warm dotted civic paper background */
+/* Airy sunlit paper canvas with subtle harmonious glows */
 .sunlit-paper {
-  background-color: #fcfaf4;
+  background-color: #f8faf8;
   background-image:
-    radial-gradient(circle at 12% 8%, rgba(0, 135, 81, 0.08), transparent 34%),
-    radial-gradient(circle at 88% 12%, rgba(245, 183, 0, 0.14), transparent 32%),
-    radial-gradient(circle at 82% 88%, rgba(242, 92, 59, 0.07), transparent 34%),
-    radial-gradient(rgba(12, 51, 36, 0.045) 1px, transparent 1px);
+    radial-gradient(circle at 8% 4%, rgba(0, 135, 81, 0.065), transparent 36%),
+    radial-gradient(circle at 92% 8%, rgba(245, 158, 11, 0.07), transparent 34%),
+    radial-gradient(circle at 84% 90%, rgba(14, 165, 233, 0.06), transparent 36%),
+    radial-gradient(rgba(12, 51, 36, 0.035) 1px, transparent 1px);
   background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px;
 }
 
-/* Tactile shadow tinted to deep emerald ink (never pure black) */
-.card-tactile {
-  box-shadow: 0 3px 0 rgba(12, 51, 36, 0.08), 0 10px 26px rgba(12, 51, 36, 0.05);
+/* Cohesive elevated card surface (emerald-tinted shadow, never pure black) */
+.card-surface {
+  box-shadow:
+    0 1px 2px rgba(12, 51, 36, 0.05),
+    0 8px 24px rgba(12, 51, 36, 0.05);
 }
 
-.card-tactile-emerald {
-  box-shadow: 0 4px 0 #008751, 0 12px 28px rgba(0, 135, 81, 0.12);
+.card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease,
+    border-color 180ms ease,
+    background-color 180ms ease;
 }
 
-.card-tactile-marigold {
-  box-shadow: 0 4px 0 #d99b00, 0 12px 28px rgba(217, 155, 0, 0.14);
-}
-
-.card-tactile-coral {
-  box-shadow: 0 4px 0 #f25c3b, 0 12px 28px rgba(242, 92, 59, 0.14);
+.card-interactive:hover {
+  box-shadow:
+    0 4px 10px rgba(12, 51, 36, 0.06),
+    0 14px 30px rgba(12, 51, 36, 0.07);
 }
 
 .btn-stamp-primary {
-  box-shadow: 0 4px 0 #005a35;
+  box-shadow: 0 3px 0 #005a35;
 }
 
 .btn-stamp-primary:active:not(:disabled) {
   transform: translateY(2px);
-  box-shadow: 0 2px 0 #005a35;
+  box-shadow: 0 1px 0 #005a35;
 }

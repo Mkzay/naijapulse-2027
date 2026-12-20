@@ -116,7 +116,7 @@ export function App() {
         onBrandClick={handleBrandClick}
       />
 
-      <main className="flex-1">
+      <main className="flex flex-1 flex-col">
         {step === 'pvc' && (
           <PvcStep
             metrics={metrics}

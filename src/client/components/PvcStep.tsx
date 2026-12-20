@@ -92,12 +92,12 @@ export function PvcStep({
     total > 0 ? Math.round((value / total) * 100) : 0;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:py-12">
-      {/* Mobile reading order: Headline -> 4 Action Cards -> Live Snapshot.
-          Laptop (lg+): Asymmetric 5/7 split with Headline + Snapshot on left, 4 horizontal cards on right. */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start lg:gap-x-10 lg:gap-y-7">
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-10 lg:my-auto lg:py-12">
+      {/* Mobile reading order: Headline -> Unified Ballot Sheet -> Live Snapshot.
+          Laptop (lg+): Asymmetric 5/7 split, vertically centered and edge-aligned top-to-bottom. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-stretch lg:gap-x-10 lg:gap-y-7">
         {/* Block A: Headline & concise subtitle */}
-        <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1">
+        <div className="lg:col-span-5 lg:col-start-1 lg:row-start-1 lg:self-start">
           <h1 className="font-display text-4xl font-extrabold tracking-tight text-[#0C3324] sm:text-5xl lg:text-[3.4rem] lg:leading-[1.04]">
             Do you have your PVC?
           </h1>
@@ -112,7 +112,7 @@ export function PvcStep({
           initial={prefersReduced ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="card-surface overflow-hidden rounded-3xl border border-[#0C3324]/10 bg-white lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1"
+          className="card-surface flex flex-col overflow-hidden rounded-3xl border border-[#0C3324]/10 bg-white lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1"
         >
           <div className="flex items-center justify-between gap-3 border-b border-[#0C3324]/8 bg-[#F8FAF8] px-4 py-3 text-xs font-bold text-[#426355] sm:px-5">
             <span>Pick your PVC status to continue</span>
@@ -121,7 +121,7 @@ export function PvcStep({
             </span>
           </div>
 
-          <div className="divide-y divide-[#0C3324]/8">
+          <div className="flex flex-1 flex-col divide-y divide-[#0C3324]/8">
             {PVC_OPTIONS.map((option, index) => {
               const Icon = option.Icon;
               const liveCount =
@@ -145,7 +145,7 @@ export function PvcStep({
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   onClick={() => onSelect(option.status)}
-                  className={`group relative flex min-h-[84px] w-full cursor-pointer items-center justify-between gap-3 bg-white px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008751]/45 sm:gap-4 sm:px-5 sm:py-4.5 ${
+                  className={`group relative flex min-h-[84px] w-full flex-1 cursor-pointer items-center justify-between gap-3 bg-white px-4 py-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#008751]/45 sm:gap-4 sm:px-5 sm:py-4.5 ${
                     prefersReduced ? '' : 'active:scale-[0.995]'
                   } ${option.hoverWashClass}`}
                 >
@@ -203,7 +203,7 @@ export function PvcStep({
         </motion.div>
 
         {/* Block C: Live PVC Pulse snapshot */}
-        <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 lg:col-span-5 lg:col-start-1 lg:row-start-2">
+        <div className="card-surface rounded-2xl border border-[#0C3324]/10 bg-white p-5 lg:col-span-5 lg:col-start-1 lg:row-start-2 lg:self-end">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="relative flex h-2.5 w-2.5" aria-hidden="true">
